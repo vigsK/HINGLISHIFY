@@ -262,6 +262,11 @@ HINGLISHIFY/
 ├── notebooks/
 │   └── run_c_executed.ipynb    The real training run of run C, with its outputs
 │
+├── huggingface/
+│   ├── model_card.md           The page of the published model
+│   ├── publish.py              Merges the final weights, checks them, and uploads
+│   └── space/                  The demo app
+│
 ├── results/
 │   ├── test/                   Final test scores
 │   ├── validation/             Every model's answers on validation, and the report
