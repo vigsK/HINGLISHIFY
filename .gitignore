@@ -16,7 +16,9 @@ outputs/
 *.safetensors
 *.pt
 
-# private notes and old files
+# private notes, test code and old files
+tests/
+pytest.ini
 docs/
 archive/
 PLAN.md

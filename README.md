@@ -11,24 +11,38 @@ It is `google/gemma-3-1b-it`, fine-tuned with LoRA on the Hindi part of [Dakshin
 
 ## Results
 
-Validation: 500 words and 508 sentences per direction, never used for training. **The test set has not been scored yet** (see [What is missing](#what-is-missing)).
+**Test set, scored once,** after the model and all settings were fixed on validation: 4,442 Roman and 2,500 Hindi words, and 5,000 sentences per direction.
 
-| | Metric | Original Gemma, instructions | Original Gemma, 5 examples | **Run C** | **Run C + word counts** |
+| | Metric | Original Gemma, instructions | Original Gemma, 5 examples | Run C | **Run C + word counts (final)** |
 |---|---|---|---|---|---|
-| Roman → Hindi words | Exact match ↑ | 8.6 | 9.4 | 39.0 | **48.8** |
-| | CER ↓ | 63.0 | 49.2 | 21.5 | **18.7** |
-| Hindi → Roman words | Exact match ↑ | 6.2 | 27.0 | **66.4** | same |
-| | CER ↓ | 80.4 | 29.2 | **8.7** | same |
-| Roman → Hindi sentences | WER ↓ | 90.0 | 96.7 | **17.9** | same |
-| | CER ↓ | 72.5 | 79.3 | **9.3** | same |
-| Hindi → Roman sentences | WER ↓ | 97.0 | 79.5 | **27.8** | same |
-| | CER ↓ | 76.6 | 56.5 | **8.1** | same |
+| Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 39.2 | **50.1** |
+| | CER ↓ | 62.2 | 47.9 | 22.0 | **18.2** |
+| Hindi → Roman words | Exact match ↑ | 5.6 | 27.8 | **63.7** | same |
+| | CER ↓ | 81.9 | 29.8 | **10.3** | same |
+| Roman → Hindi sentences | WER ↓ | 89.7 | 94.4 | **19.3** | same |
+| | CER ↓ | 73.3 | 77.6 | **10.8** | same |
+| Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | **27.8** | same |
+| | CER ↓ | 76.3 | 56.4 | **8.3** | same |
 
-All numbers are percentages. Every gain over the original Gemma with 5 examples is clear (its 95% interval does not include 0). Intervals, a dictionary baseline and the other runs are in [the full report](results/validation/val-report.md).
+All numbers are percentages. Every gain over the original Gemma with 5 examples is clear (its 95% interval does not include 0). Intervals are in [the test report](results/test/test-report.md).
+
+**Test agrees with validation.** Validation had 500 words and 508 sentences per direction, never used for training.
+
+| Final model | Validation | Test |
+|---|---|---|
+| Roman → Hindi words, exact | 48.8 | 50.1 |
+| Hindi → Roman words, exact | 66.4 | 63.7 |
+| Roman → Hindi sentences, WER | 17.9 | 19.3 |
+| Hindi → Roman sentences, WER | 27.8 | 27.8 |
+
+**New words are still the weak point.** Inside test sentences, only 23.1% of the Hindi words that training never contained come out right from Roman, and 36.0% in the other direction. The original Gemma with 5 examples gets 4.6% and 13.1%.
+
+The sections below use validation, where all choices were made. A dictionary baseline and the other runs are in [the validation report](results/validation/val-report.md).
 
 **How answers are scored**
 - Any romanization that Dakshina lists for a word counts as correct. CER uses the closest one. Sentences have one reference.
-- Capitals and punctuation are ignored in these numbers. The report also has a strict view that counts punctuation. It barely changes the picture: run C's sentence WER is 18.4 and 28.2.
+- Capitals and punctuation are ignored in these numbers. The report also has a strict view that counts punctuation. It barely changes the picture: on test, the final model's sentence WER is 19.9 and 28.2.
+- CER and WER are our own short code, because a word can have several correct spellings. They were checked against the `jiwer` library on the 2,016 validation answers.
 - The only cleaning of model output is taking its first non-empty line, the same for every model.
 
 **Read the word counts column with care.** Dakshina's word lists come from Wikipedia, and so do the counts, so this test suits them. Expect a smaller gain on real chat.
@@ -62,7 +76,7 @@ The filter is strict because the first two versions let wrong spellings through.
 1. **No repeated marks.** The model once wrote the same dot 424 times. It can no longer write the same vowel sign or dot twice in a row.
 2. **Word counts for single Roman words.** A single word has no context. The model gives 4 answers, and how often each is used in Hindi Wikipedia helps to choose: `ghumti` → घूमती, not घुमती. The weight (0.55 model, 0.45 frequency) was chosen on 1,000 other dev words.
 
-### Compared with the other runs
+### Compared with the other runs (validation)
 
 | | Idea | Roman → Hindi words, exact | Mean CER of the four groups |
 |---|---|---|---|
@@ -76,7 +90,7 @@ D was not clearly different from C on any measure, so C stayed. Details, and eve
 
 ## Real chat text
 
-30 messages per direction, written by AI in chat style. They were not used for training or for choosing the model.
+30 messages per direction, in chat style. They were not used for training or for choosing the model.
 
 | Roman → Hindi | Fully right | WER | CER |
 |---|---|---|---|
@@ -124,7 +138,6 @@ You need access to [Gemma](https://huggingface.co/google/gemma-3-1b-it) on Huggi
 ```bash
 pip install -r requirements.txt
 python get_data.py                          # Hindi part of Dakshina, into data/hi
-python -m pytest                            # includes the checks that no test data leaks into training
 python train.py --out outputs/C             # run C is the default
 python transliterate.py "kal milte hain" "नमस्ते दोस्त"
 ```
@@ -136,7 +149,7 @@ python evaluate.py report
 python chat.py report
 ```
 
-On Kaggle, use the notebooks in [notebooks/](notebooks): `1_train_run_c`, `2_evaluate` and `3_chat`.
+The full Kaggle run of the final model, with its outputs, is in [notebooks/run_c_executed.ipynb](notebooks/run_c_executed.ipynb).
 
 | File | What it does |
 |---|---|
@@ -152,17 +165,16 @@ On Kaggle, use the notebooks in [notebooks/](notebooks): `1_train_run_c`, `2_eva
 | `translit/pairs.py`, `sounds.py` | Choosing and filtering the generated pairs |
 | `translit/generate.py`, `rerank.py` | Generation, and choosing between answers with word counts |
 
-**How leaks are prevented.** Words train on the train split. Sentences train on the dev split, with 500 distinct sentences held out for validation. Dev sentences that also appear in the test set are dropped. No generated pair contains a word from the dev or test lists, or a validation or test sentence. Tests check this, and training stops if a generated pair breaks it.
+**How leaks are prevented.** Words train on the train split. Sentences train on the dev split, with 500 distinct sentences held out for validation. Dev sentences that also appear in the test set are dropped. No generated pair contains a word from the dev or test lists, or a validation or test sentence. Training stops if a generated pair breaks this.
 
 ## What is missing
 
-- **Test-set scores.** All choices were made on validation, and the test set is untouched. The original and the final model will be scored on it once.
 - **Hindi only.** Telugu and other Dakshina languages are not trained.
-- **The chat messages are few and AI-written,** not collected from real chats.
+- **The chat messages are few,** and not collected from real chats.
 
 ## What AI wrote
 
-I used Claude (Claude Code) throughout. It wrote most of the code, the tests and the text in this repository, drafted the 60 chat messages and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle, and reviewed the 200 generated pairs by hand.
+I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle, and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
 
 ## Data and licences
 

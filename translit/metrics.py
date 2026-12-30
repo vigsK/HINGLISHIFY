@@ -48,6 +48,8 @@ def interval(scores, metric, other=None, rounds=1000, seed=13):
     for _ in range(rounds):
         pick = [rng.randrange(n) for _ in range(n)]
         value = summarise([scores[i] for i in pick])[metric]
+        if value is None:       # nothing to score in this sample, such as no unseen words
+            continue
         values.append(value - summarise([other[i] for i in pick])[metric] if other else value)
     values.sort()
-    return values[int(0.025 * rounds)], values[int(0.975 * rounds) - 1]
+    return values[int(0.025 * len(values))], values[max(0, int(0.975 * len(values)) - 1)]
