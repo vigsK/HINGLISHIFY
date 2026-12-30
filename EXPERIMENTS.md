@@ -1,4 +1,4 @@
-# Experiment log
+# HINGLISHIFY: experiment log
 
 Four training runs led to the final model, **run C with two fixes**. All scores are on validation (500 words and 508 sentences per direction), with capitals and punctuation ignored. The test set was scored once, after the final model was chosen: see the [README](README.md#results). The full tables with 95% intervals are in [results/validation/val-report.md](results/validation/val-report.md).
 

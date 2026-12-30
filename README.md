@@ -1,4 +1,6 @@
-# Roman ↔ Hindi transliteration with Gemma 3 1B
+# HINGLISHIFY
+
+**Roman ↔ Hindi transliteration with Gemma 3 1B**
 
 One small model that writes Hindi in Roman letters and Roman letters in Hindi:
 
@@ -8,6 +10,42 @@ kal mil rahe hain kya bro, 5 baje?   →   कल मिल रहे हैं 
 ```
 
 It is `google/gemma-3-1b-it`, fine-tuned with LoRA on the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina). The final model is **run C**.
+
+## How it works
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340}}}%%
+flowchart TB
+    W["Word lists<br/>train split"]:::data
+    S["Sentences<br/>dev split"]:::data
+    K["Hindi Wikipedia text<br/>train split"]:::data
+    D["Word lists<br/>dev split"]:::held
+    T["Words and sentences<br/>test split"]:::held
+
+    B["Back-transliteration<br/>Roman side written by run B"]:::step
+    R["Training rows<br/>103,666 per pass, both directions"]:::step
+    V["Validation<br/>500 words and 508 sentences per direction"]:::held
+    L["LoRA fine-tuning<br/>Gemma 3 1B, 2 passes"]:::step
+    F["Final model<br/>run C, step 2,835"]:::out
+    E["Final scores<br/>original Gemma vs run C"]:::out
+
+    W --> R
+    S -->|"rest"| R
+    S -->|"500 distinct sentences held out"| V
+    D --> V
+    K --> B --> R
+    R --> L --> F --> E
+    V -->|"chooses the best step"| F
+    T -->|"scored once"| E
+
+    classDef data fill:#dbeafe,stroke:#2563eb,color:#0f172a
+    classDef step fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+    classDef held fill:#fef3c7,stroke:#d97706,color:#0f172a
+    classDef out fill:#dcfce7,stroke:#16a34a,color:#0f172a
+    classDef drop fill:#f1f5f9,stroke:#94a3b8,color:#334155
+```
+
+Blue is training data, yellow is held-out data that never trains the model, purple is a step, and green is a result.
 
 ## Results
 
@@ -53,11 +91,29 @@ The sections below use validation, where all choices were made. A dictionary bas
 
 **The idea: back-transliteration.** Take real Hindi sentences with new words from Dakshina's Wikipedia training text, and let our own model (run B) write the Roman side. Use those pairs for Roman → Hindi only, so the answer the model learns is always real Hindi, never machine output.
 
-| Step | Sentences left |
-|---|---|
-| Clean Hindi sentences that contain an unseen word, romanised by run B | 26,000 |
-| Every word must sound like its Hindi word (consonants, then vowels and nasals) | 6,262 |
-| My review of 100 random pairs | 93 acceptable, 7 not |
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340}}}%%
+flowchart LR
+    A["26,000 real Hindi sentences<br/>each with an unseen word"]:::data
+    B["Run B writes<br/>the Roman side"]:::step
+    C{"Does every word<br/>sound like its<br/>Hindi word?"}:::step
+    P["6,262 pairs<br/>Roman → Hindi only"]:::out
+    X["19,738 rejected"]:::drop
+    H["My review of 100<br/>93 acceptable, 7 not"]:::held
+
+    A --> B --> C
+    C -->|"yes"| P
+    C -->|"no"| X
+    P -.->|"random sample"| H
+
+    classDef data fill:#dbeafe,stroke:#2563eb,color:#0f172a
+    classDef step fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+    classDef held fill:#fef3c7,stroke:#d97706,color:#0f172a
+    classDef out fill:#dcfce7,stroke:#16a34a,color:#0f172a
+    classDef drop fill:#f1f5f9,stroke:#94a3b8,color:#334155
+```
+
+The filter compares consonants first, then vowels and nasals. A spelling that a person used in Dakshina's training data is always allowed.
 
 The filter is strict because the first two versions let wrong spellings through. My reviews are in [results/pair_review](results/pair_review).
 
@@ -75,6 +131,33 @@ The filter is strict because the first two versions let wrong spellings through.
 **Two fixes when it answers, without training**
 1. **No repeated marks.** The model once wrote the same dot 424 times. It can no longer write the same vowel sign or dot twice in a row.
 2. **Word counts for single Roman words.** A single word has no context. The model gives 4 answers, and how often each is used in Hindi Wikipedia helps to choose: `ghumti` → घूमती, not घुमती. The weight (0.55 model, 0.45 frequency) was chosen on 1,000 other dev words.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 340}}}%%
+flowchart LR
+    Q{"What is<br/>the input?"}:::step
+    N["Hindi text"]:::data
+    R["Roman sentence"]:::data
+    M["Single Roman word"]:::data
+    G["Model writes 1 answer"]:::step
+    G4["Model writes 4 answers"]:::step
+    P["Word counts help to choose<br/>0.55 model + 0.45 frequency"]:::step
+    Z1["Roman answer"]:::out
+    Z2["Hindi answer"]:::out
+    G2["Model writes 1 answer"]:::step
+
+    Q --> N --> G --> Z1
+    Q --> R --> G2 --> Z2
+    Q --> M --> G4 --> P --> Z2
+
+    classDef data fill:#dbeafe,stroke:#2563eb,color:#0f172a
+    classDef step fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+    classDef held fill:#fef3c7,stroke:#d97706,color:#0f172a
+    classDef out fill:#dcfce7,stroke:#16a34a,color:#0f172a
+    classDef drop fill:#f1f5f9,stroke:#94a3b8,color:#334155
+```
+
+Fix 1 works every time the model writes. Fix 2 is the branch for single Roman words.
 
 ### Compared with the other runs (validation)
 
@@ -151,19 +234,43 @@ python chat.py report
 
 The full Kaggle run of the final model, with its outputs, is in [notebooks/run_c_executed.ipynb](notebooks/run_c_executed.ipynb).
 
-| File | What it does |
-|---|---|
-| `get_data.py` | Downloads the Hindi part of Dakshina |
-| `make_pairs.py` | Makes run C's extra pairs (the result is already in `data/hi/generated`) |
-| `train.py` | LoRA training with checkpoints, resume and early stopping |
-| `evaluate.py` | Answers, scores with intervals, and the report |
-| `chat.py` | The chat message tests |
-| `transliterate.py` | The final model on any text |
-| `translit/normalize.py` | All text cleaning, shared by training, inference and scoring |
-| `translit/data.py` | Reads and splits Dakshina, and keeps held-out text out |
-| `translit/recipes.py` | The training rows of runs A, B and C |
-| `translit/pairs.py`, `sounds.py` | Choosing and filtering the generated pairs |
-| `translit/generate.py`, `rerank.py` | Generation, and choosing between answers with word counts |
+## Project structure
+
+```
+HINGLISHIFY/
+├── get_data.py                 1. Downloads the Hindi part of Dakshina
+├── make_pairs.py               2. Back-transliteration: makes run C's extra pairs
+├── train.py                    3. LoRA training with checkpoints, resume and early stopping
+├── evaluate.py                 4. Answers, scores with intervals, and the report
+├── chat.py                     5. The chat message tests
+├── transliterate.py            6. The final model on any text
+│
+├── translit/                   Code shared by the scripts above
+│   ├── normalize.py            All text cleaning, for training, inference and scoring
+│   ├── data.py                 Reads and splits Dakshina, and keeps held-out text out
+│   ├── sounds.py               Checks that a Roman word sounds like its Hindi word
+│   ├── pairs.py                Chooses and filters the generated pairs
+│   ├── recipes.py              The training rows of runs A, B and C
+│   ├── prompts.py              The prompt format
+│   ├── generate.py             Loads the model and generates answers
+│   ├── rerank.py               Chooses between answers with word counts
+│   ├── metrics.py              Exact match, CER, WER and intervals
+│   └── baselines.py            Prompts for the original Gemma, and the dictionary baseline
+│
+├── data/hi/generated/pairs.tsv The generated pairs of run C (already made)
+├── chat_messages/              30 chat messages per direction, with expected answers
+├── notebooks/
+│   └── run_c_executed.ipynb    The real training run of run C, with its outputs
+│
+├── results/
+│   ├── test/                   Final test scores
+│   ├── validation/             Every model's answers on validation, and the report
+│   ├── chat/                   Every chat message with the model's answer
+│   └── pair_review/            The 200 hand-labelled pairs
+│
+├── EXPERIMENTS.md              Runs A to D, and every problem we hit
+└── requirements.txt
+```
 
 **How leaks are prevented.** Words train on the train split. Sentences train on the dev split, with 500 distinct sentences held out for validation. Dev sentences that also appear in the test set are dropped. No generated pair contains a word from the dev or test lists, or a validation or test sentence. Training stops if a generated pair breaks this.
 
