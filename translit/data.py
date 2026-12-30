@@ -1,14 +1,14 @@
-"""Read Dakshina, build training rows, and keep test data out of them."""
+"""Read Dakshina and split it. Test data, and anything equal to it, never reaches training."""
 import random
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from .normalize import clean_native, clean_roman, score_view
 
 VAL_SENTENCES = 500      # distinct sentences held out per language
 VAL_WORDS = 500          # per direction and language
-SENTENCE_REPEATS = 4     # words outnumber sentences about 7 to 1
 MAX_MEANINGS = 5         # drop roman strings listed for this many native words or more
 
 
@@ -36,6 +36,7 @@ def _lines(path):
     return Path(path).read_text(encoding="utf-8").split("\n")[:-1]
 
 
+@lru_cache       # read once: callers must not change the result
 def load_words(root, lang, split):
     """[(native, roman, number of annotators)]"""
     rows = (x.split("\t") for x in _lines(f"{root}/{lang}/lexicons/{lang}.translit.sampled.{split}.tsv"))
@@ -64,6 +65,7 @@ def word_rows(root, lang):
     return rows + [Row(lang, "n2r", "word", n, max(c, key=c.get)) for n, c in to_roman.items()]
 
 
+@lru_cache
 def load_sentences(root, lang, seed=13):
     """Dev sentences as (train rows, validation rows), without anything that appears in test."""
     native_key = lambda s: score_view(s, "native", "main")
@@ -80,15 +82,7 @@ def load_sentences(root, lang, seed=13):
     return train, val
 
 
-def build_train(root, langs, seed=13):
-    rows = []
-    for lang in langs:
-        rows += word_rows(root, lang) + load_sentences(root, lang, seed)[0] * SENTENCE_REPEATS
-    random.Random(seed).shuffle(rows)
-    return rows
-
-
-def _word_items(root, lang, split):
+def word_items(root, lang, split):
     to_native, to_roman = defaultdict(list), defaultdict(list)
     for native, roman, _ in load_words(root, lang, split):
         to_native[roman].append(native)
@@ -105,7 +99,7 @@ def _sentence_items(rows, split):
 
 
 def val_items(root, lang, seed=13):
-    words = _word_items(root, lang, "dev")
+    words = word_items(root, lang, "dev")
     picked = []
     for direction in ("r2n", "n2r"):
         picked += random.Random(seed).sample([i for i in words if i.direction == direction], VAL_WORDS)
@@ -114,19 +108,25 @@ def val_items(root, lang, seed=13):
 
 def test_items(root, lang):
     rows = [row for n, r in _sentence_pairs(root, lang, "test") for row in _both_ways(lang, "sent", n, r)]
-    return _word_items(root, lang, "test") + _sentence_items(rows, "test")
+    return word_items(root, lang, "test") + _sentence_items(rows, "test")
 
 
-def lexicon(root, lang):
-    """native word -> every listed romanization. For lenient scoring only, never for training."""
-    out = defaultdict(set)
-    for split in ("train", "dev", "test"):
-        for native, roman, _ in load_words(root, lang, split):
-            out[native].add(roman)
-    return out
+# What the model may not see, and what it has seen
+
+@lru_cache
+def held_out(root, lang):
+    """(words, sentences) that must never appear: the dev and test word lists, and validation and test sentences."""
+    words = {score_view(n, "native", "main") for split in ("dev", "test") for n, _, _ in load_words(root, lang, split)}
+    sentences = [n for n, _ in _sentence_pairs(root, lang, "test")]
+    sentences += [r.target for r in load_sentences(root, lang)[1] if r.direction == "r2n"]
+    return words, {score_view(s, "native", "main") for s in sentences}
 
 
-def seen_words(root, lang):
-    """Native words that occur in the training sentences."""
-    return {w for r in load_sentences(root, lang)[0] if r.direction == "n2r"
-            for w in score_view(r.source, "native", "main").split()}
+@lru_cache
+def known_words(root, lang):
+    """Every Hindi word the model has already trained on."""
+    words = {n for n, _, _ in load_words(root, lang, "train")}
+    for r in load_sentences(root, lang)[0]:
+        if r.direction == "n2r":
+            words.update(score_view(r.source, "native", "main").split())
+    return words

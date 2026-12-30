@@ -1,0 +1,31 @@
+﻿id,type,hindi,roman,also_accept
+1,everyday,कहाँ पहुँचा भाई? हम सब आ गए हैं,kahan pahuncha bhai? hum sab aa gaye hain,"kahan = kaha; pahuncha = pahucha, pohcha, pohncha; hum = ham; gaye = gae, gye"
+2,everyday,"आज मूड नहीं है यार, कल चलते हैं","aaj mood nahi hai yaar, kal chalte hain",nahi = nahin
+3,everyday,तूने उसको बताया क्या?,tune usko bataya kya?,
+4,everyday,"मैं घर पर हूँ, तू आजा","main ghar par hoon, tu aaja","main = mai, mein; par = pe, per; hoon = hu"
+5,everyday,इतनी देर क्यों लग रही है?,itni der kyon lag rahi hai?,"kyon = kyun, kyu, kyo"
+6,everyday,चाय पिएगा या कॉफी?,chai piega ya coffee?,chai = chay; piega = piyega
+7,everyday,"अच्छा सुन, एक काम था","achha sun, ek kaam tha","achha = accha, acha, achcha; ek = aik"
+8,everyday,मुझे कुछ समझ नहीं आ रहा,mujhe kuch samajh nahi aa raha,samajh = samaj; nahi = nahin
+9,everyday,"नींद आ रही है, सुबह बात करते हैं","neend aa rahi hai, subah baat karte hain",subah = subha
+10,everyday,वो अभी तक आया नहीं,wo abhi tak aaya nahi,wo = woh; nahi = nahin
+11,English in Hindi letters,ऑफिस से निकलते ही फोन करता हूँ,office se nikalte hi phone karta hoon,hoon = hu
+12,English in Hindi letters,इंटरनेट बहुत स्लो चल रहा है,internet bahut slow chal raha hai,"bahut = bohot, bahot, bohut"
+13,English in Hindi letters,क्लास कैंसिल हो गई क्या?,class cancel ho gayi kya?,"gayi = gai, gyi"
+14,English in Hindi letters,प्लीज़ मेरा चार्जर ले आना,please mera charger le aana,please = plz
+15,English in Hindi letters,"लैपटॉप हैंग हो गया, रीस्टार्ट कर रहा हूँ","laptop hang ho gaya, restart kar raha hoon",hoon = hu
+16,English in Hindi letters,वीकेंड पर मूवी देखने चलें?,weekend par movie dekhne chalein?,"par = pe, per; chalein = chalen, chale"
+17,English in Hindi letters,स्क्रीनशॉट भेज दो ग्रुप में,screenshot bhej do group mein,"mein = men, me"
+18,English in Hindi letters,मैनेजर ने डेडलाइन बढ़ा दी,manager ne deadline badha di,"badha = barha, badhaa"
+19,English in Hindi letters,ऑनलाइन पेमेंट फेल हो गया,online payment fail ho gaya,
+20,English in Hindi letters,"सॉरी ब्रो, अलार्म नहीं बजा","sorry bro, alarm nahi baja",nahi = nahin
+21,careless Hindi typing,"मे आ रहा हु, 5 मिनट रुक","main aa raha hoon, 5 minute ruk","main = mai, mein, me, men; hoon = hu; minute = minat, minit, min"
+22,careless Hindi typing,"कहा हो तुम, फोन क्यो नही उठा रहे","kahan ho tum, phone kyon nahi utha rahe","kahan = kaha; kyon = kyun, kyu, kyo; nahi = nahin"
+23,careless Hindi typing,खाना खाया की नही?,khana khaya ki nahi?,nahi = nahin
+24,careless Hindi typing,"ठिक है, बाद मे बताता हु","theek hai, baad mein batata hoon","mein = men, me; batata = btata; hoon = hu"
+25,careless Hindi typing,बोहोत मजा आया यार,bahut maza aaya yaar,"bahut = bohot, bahot, bohut; maza = maja, mazaa"
+26,"emoji, digits and mixed script",हाहाहा 😂 क्या बोल रहा है तू,hahaha 😂 kya bol raha hai tu,
+27,"emoji, digits and mixed script",कल ५ बजे मिलते हैं,kal 5 baje milte hain,
+28,"emoji, digits and mixed script","meeting 3 बजे है, late मत होना","meeting 3 baje hai, late mat hona",
+29,"emoji, digits and mixed script",हैप्पी बर्थडे भाई!!! 🎂 पार्टी कहाँ है?,happy birthday bhai!!! 🎂 party kahan hai?,kahan = kaha
+30,"emoji, digits and mixed script","₹200 भेज दे, पेट्रोल भरवाना है","₹200 bhej de, petrol bharwana hai",

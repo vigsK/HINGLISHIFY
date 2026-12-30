@@ -1,0 +1,31 @@
+﻿id,type,typed,clean,hindi,also_accept
+1,short forms,"kl mil rhe h kya bro, 5 bje?","kal mil rahe hain kya bro, 5 baje?","कल मिल रहे हैं क्या ब्रो, 5 बजे?",
+2,short forms,kha h tu?,kahan hai tu?,कहाँ है तू?,कहाँ = कहां
+3,short forms,khana kha liya kya,khana kha liya kya?,खाना खा लिया क्या?,
+4,short forms,"nhi yr, abhi ghr pe hu","nahi yaar, abhi ghar pe hoon","नहीं यार, अभी घर पे हूँ",हूँ = हूं
+5,short forms,kya kr rha h,kya kar raha hai?,क्या कर रहा है?,
+6,short forms,mujhe ni pta yr,mujhe nahi pata yaar,मुझे नहीं पता यार,
+7,short forms,"mummy bula rhi h, bad me bat krta hu","mummy bula rahi hai, baad mein baat karta hoon","मम्मी बुला रही है, बाद में बात करता हूँ",हूँ = हूं
+8,short forms,"jldi aa, sb wait kr rhe h","jaldi aa, sab wait kar rahe hain","जल्दी आ, सब वेट कर रहे हैं",
+9,short forms,"bht dino bad dikha tu, kaisa h","bahut dinon baad dikha tu, kaisa hai?","बहुत दिनों बाद दिखा तू, कैसा है?",
+10,short forms,"barish ho rhi h, chata le jana","baarish ho rahi hai, chhata le jaana","बारिश हो रही है, छाता ले जाना",
+11,English mixed in,"thoda late ho jaunga, traffic bht h","thoda late ho jaunga, traffic bahut hai","थोड़ा लेट हो जाऊँगा, ट्रैफिक बहुत है",जाऊँगा = जाऊंगा; ट्रैफिक = ट्रैफ़िक
+12,English mixed in,"ok done, subah call krna","ok done, subah call karna","ओके डन, सुबह कॉल करना",
+13,English mixed in,assignment submit kr diya?,assignment submit kar diya?,असाइनमेंट सबमिट कर दिया?,
+14,English mixed in,"aaj office nhi aa rha, tabiyat thik nhi h","aaj office nahi aa raha, tabiyat theek nahi hai","आज ऑफिस नहीं आ रहा, तबीयत ठीक नहीं है",ऑफिस = ऑफ़िस; तबीयत = तबियत
+15,English mixed in,exam kaisa gya?,exam kaisa gaya?,एग्जाम कैसा गया?,एग्जाम = एग्ज़ाम
+16,English mixed in,wifi ka password kya h,wifi ka password kya hai?,वाईफाई का पासवर्ड क्या है?,वाईफाई = वाईफ़ाई
+17,English mixed in,"kl se gym pakka, is bar serious hu","kal se gym pakka, is baar serious hoon","कल से जिम पक्का, इस बार सीरियस हूँ",हूँ = हूं
+18,English mixed in,"location bhej, mai nikl rha hu","location bhej, main nikal raha hoon","लोकेशन भेज, मैं निकल रहा हूँ",हूँ = हूं
+19,English mixed in,"sorry yr msg dekha hi nhi, phone silent pe tha","sorry yaar message dekha hi nahi, phone silent pe tha","सॉरी यार मैसेज देखा ही नहीं, फोन साइलेंट पे था",फोन = फ़ोन
+20,English mixed in,rahul ne bola ki meeting cancel ho gyi,rahul ne bola ki meeting cancel ho gayi,राहुल ने बोला कि मीटिंग कैंसिल हो गई,कैंसिल = कैंसल; गई = गयी
+21,slang,"mast movie thi yr, ek dum paisa vasool","mast movie thi yaar, ekdam paisa vasool","मस्त मूवी थी यार, एकदम पैसा वसूल",
+22,slang,"pgl h kya tu, itna mehnga phone","pagal hai kya tu, itna mehnga phone","पागल है क्या तू, इतना महँगा फोन",महँगा = महंगा; फोन = फ़ोन
+23,slang,"chl thik h, gn","chal theek hai, good night","चल ठीक है, गुड नाइट",
+24,slang,"tension mt le, sb ho jyga","tension mat le, sab ho jayega","टेंशन मत ले, सब हो जाएगा",जाएगा = जायेगा
+25,slang,"hahaha sahi bola, same yhi hua mere sath","hahaha sahi bola, same yahi hua mere saath","हाहाहा सही बोला, सेम यही हुआ मेरे साथ",
+26,slang,"happy bday bhai, party kb de rha h","happy birthday bhai, party kab de raha hai?","हैप्पी बर्थडे भाई, पार्टी कब दे रहा है?",
+27,numbers and plans,"bhai 500 rs bhej de, kl wapas kr dunga","bhai 500 rupaye bhej de, kal wapas kar dunga","भाई 500 रुपये भेज दे, कल वापस कर दूँगा",रुपये = रुपए; दूँगा = दूंगा
+28,numbers and plans,"train 2 ghnte late h, station pe baitha hu","train 2 ghante late hai, station pe baitha hoon","ट्रेन 2 घंटे लेट है, स्टेशन पे बैठा हूँ",घंटे = घण्टे; हूँ = हूं
+29,numbers and plans,"didi ki shadi feb me h, tum log zrur aana","didi ki shaadi february mein hai, tum log zaroor aana","दीदी की शादी फरवरी में है, तुम लोग ज़रूर आना",फरवरी = फ़रवरी; ज़रूर = जरूर
+30,numbers and plans,"dudh aur bread lete aana, 1 packet kafi h","doodh aur bread lete aana, 1 packet kaafi hai","दूध और ब्रेड लेते आना, 1 पैकेट काफी है",काफी = काफ़ी

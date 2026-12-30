@@ -1,6 +1,7 @@
-"""Fine-tune Gemma 3 1B with LoRA for two-way transliteration.
+"""Fine-tune Gemma 3 1B with LoRA for two-way transliteration. The defaults are run C, the final model.
 
-python train.py --max-steps 3178 --out outputs/A
+python train.py --out outputs/C
+python train.py --out outputs/C --resume        (continue after a break)
 """
 import argparse
 import json
@@ -12,46 +13,46 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
+from huggingface_hub import HfApi
 from peft import LoraConfig, PeftModel, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from translit.data import Row, build_train, val_items
-from translit.generate import first_line, generate
+from translit.data import Item, Row, val_items
+from translit.generate import generate
+from translit.metrics import mean_cer
+from translit.normalize import first_line
 from translit.prompts import IGNORE, encode
+from translit.recipes import PASSES, RECIPES
 
 LORA_LAYERS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+MAX_LEN = 256           # longer rows are left out (66 of 103,666 in run C)
+MICRO_TOKENS = 1024     # most tokens on the GPU at once
 
 
 def get_args(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="google/gemma-3-1b-it")
     p.add_argument("--data", default="data")
-    p.add_argument("--langs", nargs="+", default=["hi"])
     p.add_argument("--out", required=True)
-    p.add_argument("--max-steps", type=int, required=True)
+    p.add_argument("--recipe", choices=RECIPES, default="C", help="training data: see translit/recipes.py")
+    p.add_argument("--passes", type=int, default=PASSES)
+    p.add_argument("--max-steps", type=int, help="default: all the passes")
     p.add_argument("--batch", type=int, default=64)
-    p.add_argument("--micro-tokens", type=int, default=2048, help="most tokens on the GPU at once")
-    p.add_argument("--max-len", type=int, default=256)
     p.add_argument("--lr", type=float, default=2e-4)
     p.add_argument("--rank", type=int, default=32)
-    p.add_argument("--dtype", choices=["fp32", "bf16"], default="fp32")
-    p.add_argument("--eval-every", type=int, default=500)
-    p.add_argument("--max-hours", type=float, default=9)
+    p.add_argument("--dropout", type=float, default=0.1)
     p.add_argument("--seed", type=int, default=13)
+    p.add_argument("--eval-every", type=int, help="steps between accuracy checks (default: a quarter of a pass)")
+    p.add_argument("--check-sents", type=int, default=100, help="validation sentences per check and direction, with 5 times as many words")
+    p.add_argument("--patience", type=int, default=4, help="stop after this many checks in a row without a new best")
+    p.add_argument("--save-every", type=int, help="also save 'last' this often, without scoring")
     p.add_argument("--resume", action="store_true")
-    p.add_argument("--stop-at", type=int, help="stop early at this step, to test resuming")
-    p.add_argument("--overfit", type=int, help="train on this many rows only, then try to reproduce them")
+    p.add_argument("--overfit", type=int, help="sanity check: train on this many rows only, and score those same rows")
     p.add_argument("--hub-repo", help="private Hugging Face repo for checkpoints")
     return p.parse_args(argv)
 
 
-def learning_rate(step, max_steps, peak):
-    """Rise for the first 3% of steps, then fall along a cosine to zero."""
-    warmup = max(1, round(0.03 * max_steps))
-    if step < warmup:
-        return peak * (step + 1) / warmup
-    return peak * 0.5 * (1 + math.cos(math.pi * (step - warmup) / max(1, max_steps - warmup)))
-
+# Batches
 
 def epoch_batches(lengths, batch, seed):
     """Batches of row numbers. Rows of similar length go together, to waste less padding."""
@@ -65,7 +66,7 @@ def epoch_batches(lengths, batch, seed):
     return batches
 
 
-def micro_batches(rows, max_tokens):
+def micro_batches(rows, max_tokens=MICRO_TOKENS):
     """Split one batch into pieces that fit in GPU memory (rows x longest row <= max_tokens)."""
     piece = []
     for r in sorted(rows, key=lambda r: len(r["input_ids"])):
@@ -82,6 +83,16 @@ def collate(rows, pad, device):
     fill = lambda key, value: torch.tensor([r[key] + [value] * (width - len(r[key])) for r in rows], device=device)
     mask = torch.tensor([[1] * len(r["input_ids"]) + [0] * (width - len(r["input_ids"])) for r in rows], device=device)
     return fill("input_ids", pad), mask, fill("labels", IGNORE)
+
+
+# Loss and learning rate
+
+def learning_rate(step, max_steps, peak):
+    """Rise for the first 3% of steps, then fall along a cosine to zero."""
+    warmup = max(1, round(0.03 * max_steps))
+    if step < warmup:
+        return peak * (step + 1) / warmup
+    return peak * 0.5 * (1 + math.cos(math.pi * (step - warmup) / max(1, max_steps - warmup)))
 
 
 def answer_loss(model, ids, mask, labels):
@@ -101,6 +112,51 @@ def answer_tokens(rows):
     return sum(x != IGNORE for r in rows for x in r["labels"])
 
 
+def train_step(model, optimizer, rows, lr, pad):
+    """One weight update on one batch. Returns the mean loss per answer token."""
+    n, loss = answer_tokens(rows), 0.0
+    for piece in micro_batches(rows):
+        part = answer_loss(model, *collate(piece, pad, model.device)) / n
+        part.backward()                         # gradients add up across the pieces
+        loss += part.item()
+    if not math.isfinite(loss):
+        raise RuntimeError(f"loss is {loss}: check the learning rate")
+    group = optimizer.param_groups[0]
+    group["lr"] = lr
+    torch.nn.utils.clip_grad_norm_(group["params"], 1.0)
+    optimizer.step()
+    optimizer.zero_grad(set_to_none=True)
+    return loss
+
+
+# Validation
+
+@torch.no_grad()
+def validation_loss(model, rows, pad):
+    model.eval()
+    total = sum(answer_loss(model, *collate(piece, pad, model.device)).item() for piece in micro_batches(rows))
+    model.train()
+    return total / answer_tokens(rows)
+
+
+def accuracy(model, tok, items):
+    """(mean CER of the four groups, scores of each group), on generated answers."""
+    causal_lm = model.get_base_model()
+    usual = causal_lm.config._attn_implementation
+    causal_lm.set_attn_implementation("eager")      # the default gives wrong answers in batches on a T4
+    try:
+        answers = generate(model, tok, items, batch_size=32)
+    finally:
+        causal_lm.set_attn_implementation(usual)
+        model.train()
+        torch.cuda.empty_cache()                    # does nothing without a GPU
+    mean, groups = mean_cer(items, [first_line(x) for x in answers])
+    scores = {f"{g} {m}": round(t[m], 1) for g, t in groups.items() for m in (("exact", "cer") if "word" in g else ("wer", "cer"))}
+    return mean, scores
+
+
+# Checkpoints
+
 def save(folder, model, state):
     """Write to a temporary folder first, so a crash cannot leave half a checkpoint."""
     tmp = folder.with_name(folder.name + ".tmp")
@@ -114,7 +170,6 @@ def save(folder, model, state):
 def upload(repo, folder):
     if not repo:
         return
-    from huggingface_hub import HfApi
     try:
         api = HfApi()
         api.create_repo(repo, private=True, exist_ok=True)
@@ -133,114 +188,94 @@ def main(argv=None):
 
     # 1. Data
     tok = AutoTokenizer.from_pretrained(a.model)
-    train_rows = build_train(a.data, a.langs, a.seed)
-    items = [i for lang in a.langs for i in val_items(a.data, lang, a.seed)]
-    val_rows = [Row(i.lang, i.direction, i.kind, i.source, i.refs[0]) for i in items]
+    pad = tok.pad_token_id
+    fits = lambda rows: [e for e in (encode(tok, r) for r in rows) if len(e["input_ids"]) <= MAX_LEN]
+    make_rows = lambda number: RECIPES[a.recipe](a.data, "hi", a.seed, number)
+    rows = make_rows(0)
     if a.overfit:
-        train_rows = val_rows = list(dict.fromkeys(train_rows))[:a.overfit]
-    fits = lambda rows: [e for e in (encode(tok, r) for r in rows) if len(e["input_ids"]) <= a.max_len]
-    train, val = fits(train_rows), fits(val_rows)
-    lengths = [len(e["input_ids"]) for e in train]
-    print(f"train {len(train)} rows ({len(train_rows) - len(train)} too long), val {len(val)}, "
-          f"{math.ceil(len(train) / a.batch)} steps per epoch", flush=True)
+        rows = list(dict.fromkeys(rows))[:a.overfit]
+        items = check_items = [Item(str(n), r.lang, r.direction, r.kind, r.source, (r.target,), "") for n, r in enumerate(rows)]
+    else:
+        items = val_items(a.data, "hi", a.seed)
+        check_items = [i for d in ("r2n", "n2r") for kind, times in (("word", 5), ("sent", 1))
+                       for i in [i for i in items if (i.direction, i.kind) == (d, kind)][:times * a.check_sents]]
+    train, val = fits(rows), fits([Row(i.lang, i.direction, i.kind, i.source, i.refs[0]) for i in items])
+    per_pass = math.ceil(len(train) / a.batch)
+    max_steps = a.max_steps or a.passes * per_pass
+    eval_every = a.eval_every or math.ceil(per_pass / 4)
+    print(f"train {len(train)} rows ({len(rows) - len(train)} too long), val {len(val)}, "
+          f"{per_pass} steps per pass, {max_steps} steps in all", flush=True)
 
     # 2. Model: frozen Gemma plus small trainable LoRA matrices
     base = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float32).to(device)
-    state = {"step": 0, "best": float("inf"), "max_steps": a.max_steps}
+    state = {"step": 0, "best": float("inf"), "max_steps": max_steps, "bad": 0}
     if a.resume:
         model = PeftModel.from_pretrained(base, out / "last", is_trainable=True)
         state = torch.load(out / "last" / "state.pt", map_location=device)
-        assert state["max_steps"] == a.max_steps, "resume with the same --max-steps"
+        assert state["max_steps"] == max_steps, "resume with the same number of steps"
+        if not (out / "log.jsonl").exists():        # a new session keeps the earlier history
+            shutil.copy(out / "last" / "log.jsonl", out)
         print(f"resumed at step {state['step']}", flush=True)
     else:
-        model = get_peft_model(base, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05,
+        model = get_peft_model(base, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=a.dropout,
                                                 target_modules=LORA_LAYERS, task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
-    params = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.01)
+    optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=a.lr, weight_decay=0.01)
     if a.resume:
         optimizer.load_state_dict(state["optimizer"])
-    precision = lambda: torch.autocast(device, dtype=torch.bfloat16, enabled=a.dtype == "bf16")
-
-    @torch.no_grad()
-    def validate():
-        model.eval()
-        total = 0.0
-        for piece in micro_batches(val, a.micro_tokens):
-            with precision():
-                total += answer_loss(model, *collate(piece, tok.pad_token_id, device)).item()
-        model.train()
-        return total / answer_tokens(val)
-
-    def checkpoint(step):
-        loss = validate()
-        better = loss < state["best"]
-        state.update(step=step, best=min(loss, state["best"]), optimizer=optimizer.state_dict())
-        save(out / "last", model, state)
-        upload(a.hub_repo, out / "last")
-        if better:
-            shutil.rmtree(out / "best", ignore_errors=True)
-            model.save_pretrained(out / "best")
-            upload(a.hub_repo, out / "best")
-        log(step=step, val_loss=round(loss, 4), best=round(state["best"], 4))
 
     def log(**row):
         print(json.dumps(row), flush=True)
         with open(out / "log.jsonl", "a") as f:
             f.write(json.dumps(row) + "\n")
 
+    def save_last(step):
+        """Everything needed to resume from this step."""
+        state.update(step=step, optimizer=optimizer.state_dict())
+        save(out / "last", model, state)
+        shutil.copy(out / "log.jsonl", out / "last")    # so the history is uploaded too
+        upload(a.hub_repo, out / "last")
+
+    def check(step):
+        """Score, save, and return True if training should stop early."""
+        loss = validation_loss(model, val, pad)
+        score, groups = accuracy(model, tok, check_items)
+        better = score < state["best"]
+        state["bad"] = 0 if better else state["bad"] + 1
+        state["best"] = min(score, state["best"])
+        log(step=step, val_loss=round(loss, 4), best=round(state["best"], 4), mean_cer=round(score, 2), **groups)
+        if better:      # before 'last', so an uploaded 'last' never points to a 'best' that is missing
+            shutil.rmtree(out / "best", ignore_errors=True)
+            model.save_pretrained(out / "best")
+            upload(a.hub_repo, out / "best")
+        save_last(step)
+        return state["bad"] >= a.patience
+
     # 3. Training loop
     model.train()
-    started, step, step_times, recent = time.time(), 0, [], []
-    end = min(a.max_steps, a.stop_at or a.max_steps)
-    epoch = 0
-    while step < end:
-        for batch in epoch_batches(lengths, a.batch, a.seed + epoch):
-            if step >= end:
+    step, number, stopped, losses, started = 0, 0, False, [], time.time()
+    while step < max_steps and not stopped:
+        if number and not a.overfit:            # fresh rows for every pass
+            train = fits(make_rows(number))
+        for batch in epoch_batches([len(e["input_ids"]) for e in train], a.batch, a.seed + number):
+            if step >= max_steps or stopped:
                 break
-            if step < state["step"]:            # already done before the restart
-                step += 1
-                continue
-            tick = time.time()
-            torch.manual_seed(a.seed + step)    # same dropout after a restart
-            rows = [train[i] for i in batch]
-            n = answer_tokens(rows)
-            loss = 0.0
-            for piece in micro_batches(rows, a.micro_tokens):
-                with precision():
-                    part = answer_loss(model, *collate(piece, tok.pad_token_id, device)) / n
-                part.backward()                 # gradients add up across the pieces
-                loss += part.item()
-            if not math.isfinite(loss):
-                raise RuntimeError(f"loss is {loss} at step {step}: check the number format and learning rate")
-            torch.nn.utils.clip_grad_norm_(params, 1.0)
-            for group in optimizer.param_groups:
-                group["lr"] = learning_rate(step, a.max_steps, a.lr)
-            optimizer.step()
-            optimizer.zero_grad(set_to_none=True)
             step += 1
-            step_times.append(time.time() - tick)
-            recent.append(loss)
+            if step <= state["step"]:           # already done before the restart
+                continue
+            torch.manual_seed(a.seed + step - 1)    # same dropout after a restart
+            losses.append(train_step(model, optimizer, [train[i] for i in batch], learning_rate(step - 1, max_steps, a.lr), pad))
             if step % 25 == 0:
-                log(step=step, train_loss=round(sum(recent) / len(recent), 4), sec_per_step=round(sum(step_times[-25:]) / 25, 3))
-                recent = []
-            if step % a.eval_every == 0 and step < end:
-                checkpoint(step)
-            if time.time() - started > a.max_hours * 3600:
-                print("time limit reached", flush=True)
-                end = step
-        epoch += 1
-    checkpoint(step)
+                log(step=step, train_loss=round(sum(losses) / len(losses), 4), minutes=round((time.time() - started) / 60, 1))
+                losses = []
+            if step == max_steps or step % eval_every == 0:
+                stopped = check(step)
+            elif a.save_every and step % a.save_every == 0:
+                log(step=step, saved=True)
+                save_last(step)
+        number += 1
 
-    # 4. Summary, read by the notebook
-    timed = step_times[5:] or step_times or [0]
-    summary = {"step": step, "sec_per_step": sum(timed) / len(timed), "best_val_loss": state["best"], "dtype": a.dtype,
-               "peak_gb": torch.cuda.max_memory_allocated() / 1e9 if device == "cuda" else 0}
-    if a.overfit:
-        with precision():
-            answers = generate(model, tok, train_rows)
-        summary["reproduced"] = sum(first_line(x) == r.target for x, r in zip(answers, train_rows))
-    (out / "summary.json").write_text(json.dumps(summary, indent=1))
+    summary = {"step": step, "best_mean_cer": state["best"], "stopped_early": stopped and step < max_steps}
     print(summary, flush=True)
     return summary
 

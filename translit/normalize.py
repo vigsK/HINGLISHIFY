@@ -28,3 +28,8 @@ def score_view(s: str, side: str, view: str) -> str:
     s = s.translate(APOSTROPHES)
     # Drop by Unicode category. A regex such as [^\w\s] would delete Hindi vowel signs.
     return " ".join("".join(" " if unicodedata.category(c)[0] in "PS" else c for c in s).split())
+
+
+def first_line(raw):
+    """First non-empty line of a model's answer: the only output cleaning, the same for every model."""
+    return next((x.strip() for x in raw.splitlines() if x.strip()), "")

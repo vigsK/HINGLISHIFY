@@ -1,4 +1,4 @@
-from translit.normalize import clean_native, clean_roman, score_view
+from translit.normalize import clean_native, clean_roman, first_line, score_view
 
 
 def test_native_digits_and_joiners():
@@ -23,3 +23,8 @@ def test_vowel_signs_survive():
 def test_strict_keeps_punctuation():
     assert score_view("Haan,  theek!", "roman", "strict") == "haan, theek!"
     assert score_view("१२ लोग।", "native", "strict") == "१२ लोग।"
+
+
+def test_first_line():
+    assert first_line("\n नमस्ते \nThis means hello") == "नमस्ते"
+    assert first_line("") == ""
