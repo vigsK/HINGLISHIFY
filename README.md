@@ -205,7 +205,7 @@ D was not clearly different from C on any measure, so C stayed. Details, and eve
 
 ## Real chat text
 
-30 messages per direction, in chat style. They were not used for training or for choosing the model.
+30 messages per direction, in chat style. They were not used for training or for choosing the final model. The first two tables are run C, the final model.
 
 | Roman → Hindi | Fully right | WER | CER |
 |---|---|---|---|
@@ -219,9 +219,60 @@ D was not clearly different from C on any measure, so C stayed. Details, and eve
 - **Shortened words are what breaks.** The same 84 words are 50% right as typed and 98% right when spelled out.
 - **Why:** training never showed them. One training pass has `hai` 6,369 times but `h` 14 times, and `nahi` 474 times but `nhi` twice.
 - **English words are the second gap,** even when spelled cleanly: `assignment` → असेम्बलमेंट.
-- **To close the gaps:** shorten the Roman side of training sentences on purpose, add English words written in Hindi letters, and allow only Hindi letters in Hindi answers.
 
-Every message and answer: [Roman → Hindi](results/chat/roman_to_hindi.md), [Hindi → Roman](results/chat/hindi_to_roman.md).
+Run C's answer to every message: [Roman → Hindi](results/chat/roman_to_hindi.md), [Hindi → Roman](results/chat/hindi_to_roman.md).
+
+### How we fixed the shortened spellings: run E
+
+Run E is an experiment that tests a fix for this problem. **The final model is still run C,** and all test scores above are run C's.
+
+**The idea.** People drop letters in predictable ways, so we can make chat spellings from the sentences we already have. Only the Roman input changes. The Hindi answer stays exactly as written, so the model never learns a wrong answer.
+
+**The preprocessing.** Every Roman → Hindi training sentence that can be shortened gets a second, shortened copy:
+
+| Rule | Example |
+|---|---|
+| Very common words get their usual chat form | `hai`, `hain` → `h`, `nahi` → `nhi`, `bahut` → `bht`, `ke` → `k` |
+| Drop an `a` that Hindi does not write | `kahte` → `khte`, `karta` → `krta` |
+| Double vowels become single | `theek` → `thik`, `baat` → `bat` |
+| Drop the final `n` of a nasal vowel, often | `kahan` → `kaha` |
+| Sometimes drop every vowel inside the word | `steel` → `stl` |
+
+For example, `is kriya ko praglan kahte hai` becomes `is kriya ko prgln khte h`, and the answer is still इस क्रिया को प्रगलन कहते हैं.
+
+- **Not every word is shortened.** Each sentence gets its own share, from 30% to 90%, because real messages mix both styles.
+- **Long words stay whole.** Apart from the common words, only words of 3 to 7 letters change.
+- **Whole sentences only.** A lone `h` could be है or हैं, and only the other words can tell.
+- **The normal sentences stay too,** so the model does not forget clean spelling.
+
+This adds 9,982 rows to one pass (103,666 → 113,648). In them, `h` goes from 14 examples to about 4,100, and `nhi` from 2 to about 190.
+
+**Training.** Run E continues from run C's best model for one pass, at half the learning rate (1e-4).
+
+**The result.** Roman → Hindi:
+
+| | Run C | Run E |
+|---|---|---|
+| Chat as typed, WER ↓ | 33.7 | **21.8** |
+| Chat as typed, fully right ↑ | 3 of 30 | **7 of 30** |
+| The 84 shortened words, right ↑ | 42 | **65** |
+| Chat with clean spelling, WER ↓ | **9.4** | 9.9 |
+| Validation sentences, shortened, WER ↓ | 28.1 | **20.6** |
+| Validation sentences, normal, WER ↓ | 17.9 | **17.1** |
+
+The two validation differences are clear (their 95% intervals do not include 0). No other validation score changed clearly, in either direction. Hindi → Roman chat stayed about the same (22 → 21 of 30 fully right).
+
+**Read these numbers with care.**
+- The shortened validation sentences use the same rules as run E's training, so 20.6 flatters it. The chat messages were written separately, so they are the fairer test.
+- We built run E after seeing run C fail on these 30 messages, and 30 is few. New messages from real people are needed to confirm the gain.
+- Run E was not scored on the test set.
+
+**What it did not fix.**
+- **English words:** `gym pakka` → जिम पैक, and `serious` came out in Russian letters. This needs English words written in Hindi letters in training, and a rule that allows only Hindi letters in Hindi answers.
+- **Unclear short forms:** `kha h tu?` was read as खा (eat), not कहाँ (where).
+- **Unseen words:** no change (23.9% → 23.2% right inside sentences), because run E adds spellings, not new words.
+
+Run E's full output: [report](results/run-e/report.md). Its code is not in this repository, which covers the final model.
 
 ## Common errors
 
@@ -241,7 +292,7 @@ Some "errors" look like fair spellings that Dakshina does not list: `rifles` →
 
 ## Next steps
 
-1. Train on shortened chat spellings, then test on messages collected from real people.
+1. Test run E's chat spelling fix on messages collected from real people. If the gain holds, make it part of the final model.
 2. Add English words and names written in Hindi letters.
 3. Train ByT5-Small, a byte-level model, on the same data and compare (see below).
 4. Stop repeated phrases during generation.
@@ -270,7 +321,7 @@ ByT5-Small is also less than a third of the size of Gemma 3 1B.
 
 - **Not tested here.** These numbers are an average over 12 languages, so they cannot be compared with our Hindi scores. They show that bytes helped when the size stayed the same.
 - **The cost is length.** A Hindi letter takes 3 bytes, so long sentences become slow. The gain is also only shown for single words, and sentences need context too.
-- **It would not fix chat spellings alone.** `nhi` and `kl` still need examples in training.
+- **It would not fix chat spellings alone.** `nhi` and `kl` still need examples in training, as in run E.
 
 ## Run it
 
@@ -329,9 +380,10 @@ HINGLISHIFY/
 │   ├── test/                   Final test scores
 │   ├── validation/             Every model's answers on validation, and the report
 │   ├── chat/                   Every chat message with the model's answer
+│   ├── run-e/                  Run E's report: the chat spelling experiment
 │   └── pair_review/            The 200 hand-labelled pairs
 │
-├── EXPERIMENTS.md              Runs A to D, and every problem we hit
+├── EXPERIMENTS.md              Runs A to E, and every problem we hit
 └── requirements.txt
 ```
 
