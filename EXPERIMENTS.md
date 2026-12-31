@@ -1,6 +1,6 @@
 # HINGLISHIFY: experiment log
 
-Four training runs (A to D) led to the final model, **run C with two fixes**. Run E came later, to test a fix for chat spellings. All scores are on validation (500 words and 508 sentences per direction), with capitals and punctuation ignored. The test set was scored once, after the final model was chosen: see the [README](README.md#results). The full tables with 95% intervals are in [results/validation/val-report.md](results/validation/val-report.md).
+Four training runs (A to D) led to the final model, **run C with two fixes**. Run E came later, to test a fix for chat spellings. Unless a line says otherwise, scores are on validation (500 words and 508 sentences per direction), with capitals and punctuation ignored. The final model was scored on the test set once, after it was chosen: see the [README](README.md#results). The full tables with 95% intervals are in [results/validation/val-report.md](results/validation/val-report.md).
 
 ## All runs side by side
 
@@ -79,7 +79,7 @@ My target was 95, so the last filter is just under it. It also throws away many 
 
 **Run D** was run C plus 8,034 rows of single words rescued from rejected sentences. No measure changed clearly (mean CER, D minus C: -0.30 to +1.84). Most of the gap comes from one sentence where D repeated a phrase until the length limit. It was not worth the extra code, so its recipe is not in this repository. Its answers are in `results/validation`.
 
-**Run E** is the fix for chat spellings. It continued from run C's best model for one pass (learning rate 1e-4), with a shortened copy of every Roman → Hindi sentence that can be shortened. On chat as typed, WER fell from 33.7 to 21.8. On normal sentences it fell from 17.9 to 17.1 (E minus C: -1.5 to -0.3), and nothing else on normal validation changed clearly. It is kept as an experiment: the final model is still run C. The rules and limits are in the [README](README.md#how-we-fixed-the-shortened-spellings-run-e), the scores in [results/run-e/report.md](results/run-e/report.md).
+**Run E** is the fix for chat spellings. It continued from run C's best model for one pass (learning rate 1e-4), with a shortened copy of every Roman → Hindi sentence that can be shortened. On chat as typed, WER fell from 33.7 to 21.8. On normal sentences it fell from 17.9 to 17.1 (E minus C: -1.5 to -0.3), and nothing else on normal validation changed clearly. On the test set, scored later for comparison only, it was clearly better on Hindi → Roman words (65.9 vs 63.7) and clearly worse on Roman → Hindi words (48.2 vs 50.1), with no clear change on sentences ([report](results/run-e/test-report.md)). It is kept as an experiment: the final model is still run C. The rules and limits are in the [README](README.md#run-e-a-short-experiment-for-chat-spellings), the scores in [results/run-e/report.md](results/run-e/report.md).
 
 ## Final model
 

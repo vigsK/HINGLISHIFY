@@ -238,10 +238,11 @@ Run C on 30 chat-style messages per direction, not used for training or for choo
 - **English words are the second gap:** `assignment` → असेम्बलमेंट.
 - **Every answer:** [Roman → Hindi](results/chat/roman_to_hindi.md), [Hindi → Roman](results/chat/hindi_to_roman.md).
 
-### How we fixed the shortened spellings: run E
+### Run E: a short experiment for chat spellings
 
-Run E is an experiment. **Run C is still the final model,** and all test scores above are run C's.
+A one-pass experiment to handle short chat messages such as `kl mil rhe h`. **Run C is still the final model,** and the test scores at the top are run C's.
 
+- **Outcome:** WER on chat as typed fell from 33.7 to 21.8 (30 messages), and scores on normal text stayed close to run C's.
 - **Idea:** people drop letters in predictable ways, so we can make chat spellings from the sentences we have.
 - **Data:** every Roman → Hindi training sentence that can be shortened gets a second, shortened copy. The Hindi answer does not change.
 - **Training:** one more pass from run C's best model, at half the learning rate (1e-4). Other settings are the same.
@@ -276,6 +277,23 @@ Example: `is kriya ko praglan kahte hai` → `is kriya ko prgln khte h`
 - Both validation gains are clear (95% intervals do not include 0). No other validation score changed clearly.
 - Hindi → Roman chat stayed about the same (22 → 21 of 30 fully right).
 
+**Overall test scores:** the same test set as run C, scored after run C was chosen, for comparison only
+
+| | Metric | Run C (final) | Run E |
+|---|---|---|---|
+| Roman → Hindi words | Exact match ↑ | **50.1** | 48.2 |
+| | CER ↓ | **18.2** | 19.0 |
+| Hindi → Roman words | Exact match ↑ | 63.7 | **65.9** |
+| | CER ↓ | 10.3 | **9.7** |
+| Roman → Hindi sentences | WER ↓ | 19.3 | 18.5 |
+| | CER ↓ | 10.8 | 10.4 |
+| Hindi → Roman sentences | WER ↓ | 27.8 | 28.2 |
+| | CER ↓ | 8.3 | 8.5 |
+
+- Bold marks a clear difference (its 95% interval does not include 0). The sentence scores are too close to call.
+- On normal text, neither model is better overall. Run E's clear gain is on chat spellings.
+- Full scores and intervals: [run E's test report](results/run-e/test-report.md).
+
 **Very short messages:** 20 new ones of 2 to 4 words, written by Claude after run E was trained
 
 | | Run C | Run E |
@@ -298,7 +316,7 @@ Example: `is kriya ko praglan kahte hai` → `is kriya ko prgln khte h`
 **Read these numbers with care**
 - The shortened validation sentences use run E's own rules, so 20.6 flatters it. Chat is the fairer test.
 - Run E was built after seeing run C fail on the first 30 messages, and both chat sets are small.
-- Run E was not scored on the test set.
+- The test set has normal spelling, so it does not measure the chat fix.
 
 **What it did not fix**
 - **English words:** `gym pakka` → जिम पैक, and `serious` came out in Russian letters.
