@@ -262,9 +262,27 @@ This adds 9,982 rows to one pass (103,666 → 113,648). In them, `h` goes from 1
 
 The two validation differences are clear (their 95% intervals do not include 0). No other validation score changed clearly, in either direction. Hindi → Roman chat stayed about the same (22 → 21 of 30 fully right).
 
+**Very short messages.** We then tested both models on 20 new messages of 2 to 4 words, written by Claude after run E was trained:
+
+| | Run C | Run E |
+|---|---|---|
+| Fully right ↑ | 6 of 20 | **10 of 20** |
+| WER ↓ | 37.5 | **20.8** |
+| Shortened words right ↑ | 17 of 34 | **25 of 34** |
+
+| Typed | Right answer | Run C | Run E |
+|---|---|---|---|
+| `kya kr rhe ho` | क्या कर रहे हो | क्या क्र रहे हो | क्या कर रहे हो ✓ |
+| `sb bdhiya` | सब बढ़िया | एसबी भदिया | सब बढ़िया ✓ |
+| `pta nhi` | पता नहीं | पीटा नहीं | पता नहीं ✓ |
+| `mt kr yr` | मत कर यार | एमटी के आरवाई | मत कर रेल |
+| `kha ho` | कहाँ हो | खा हो | खा हो |
+
+Run E fixed 4 messages and broke none. Each of its 10 misses has one wrong word. The same test had 30 longer messages with new slang, where run E also made fewer errors but still got most of the new words wrong.
+
 **Read these numbers with care.**
 - The shortened validation sentences use the same rules as run E's training, so 20.6 flatters it. The chat messages were written separately, so they are the fairer test.
-- We built run E after seeing run C fail on these 30 messages, and 30 is few. New messages from real people are needed to confirm the gain.
+- We built run E after seeing run C fail on the first 30 chat messages. The 20 very short ones are new, but both sets are small. New messages from real people are needed to confirm the gain.
 - Run E was not scored on the test set.
 
 **What it did not fix.**
