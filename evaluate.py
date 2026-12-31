@@ -1,4 +1,4 @@
-"""Score models on validation (default) or test.
+"""Score models on validation (default), on validation sentences with shortened spellings (short), or on test.
 
 python evaluate.py predict --name original-few --prompt few
 python evaluate.py predict --name run-c --adapter outputs/C/best
@@ -17,13 +17,14 @@ from translit.data import known_words, test_items, val_items
 from translit.metrics import interval, score_one, summarise
 from translit.normalize import first_line, score_view
 from translit.rerank import BEAMS, best_weight, exact, load_counts, pick, tune_items
+from translit.shorten import short_items
 
 GROUPS = [("r2n", "word"), ("n2r", "word"), ("r2n", "sent"), ("n2r", "sent")]
 CHUNK = 256     # answers between progress messages
 
 
 def get_items(a):
-    items = (val_items if a.split == "val" else test_items)(a.data, "hi")
+    items = {"val": val_items, "short": short_items, "test": test_items}[a.split](a.data, "hi")
     if a.limit:     # the same number from each of the four groups
         items = [i for g in GROUPS for i in [x for x in items if (x.direction, x.kind) == g][:a.limit]]
     return items
@@ -130,7 +131,7 @@ def unseen_table(items, answers, groups, known, rounds):
     lines = ["| Group | Model | Right |", "|---|---|---|"]
     for d in ("r2n", "n2r"):
         for name, answer in answers.items():
-            part = [unseen_score(items[n], answer[n], known) for n in groups[d, "sent"]]
+            part = [unseen_score(items[n], answer[n], known) for n in groups.get((d, "sent"), [])]
             words = sum(s["words"] for s in part)
             if words:
                 hi, lo = (100 - x for x in interval(part, "wer", rounds=rounds))
@@ -180,7 +181,7 @@ def main(argv=None):
     p.add_argument("--model", default="google/gemma-3-1b-it")
     p.add_argument("--adapter")
     p.add_argument("--data", default="data")
-    p.add_argument("--split", choices=["val", "test"], default="val")
+    p.add_argument("--split", choices=["val", "short", "test"], default="val")
     p.add_argument("--out", default="results/validation")
     p.add_argument("--batch", type=int, default=32)
     p.add_argument("--counts", help="word counts file (default: made from the Wikipedia training text)")

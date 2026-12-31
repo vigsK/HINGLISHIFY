@@ -167,6 +167,8 @@ def main(argv=None):
         from translit.generate import generate, load_model
         model, tok = load_model(a.model, a.adapter)
     for name, (answer, view, make_items, report) in TESTS.items():
+        if not Path(a.messages, f"{name}.csv").exists():      # a set of messages may cover one direction only
+            continue
         rows = load_messages(Path(a.messages, f"{name}.csv"), answer, view)[:a.limit]
         saved = out / f"{name}.jsonl"
         if a.command == "predict":      # one at a time: few messages, and no padding

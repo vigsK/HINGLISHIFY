@@ -14,7 +14,7 @@ def is_hindi(word):
     return all("\u0900" <= c <= "\u097f" for c in word)
 
 
-def wiki_lines(root, lang, limit=400_000):
+def wiki_lines(root, lang, limit=400_000):        # None: every line
     """The training part only. Its pages are separate from the pages the test sentences came from."""
     path = next(Path(root, lang, "native_script_wikipedia").glob("*.wiki-filt.train.text.shuf.txt.gz"))
     with gzip.open(path, "rt", encoding="utf-8") as f:

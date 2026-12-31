@@ -1,6 +1,6 @@
 # HINGLISHIFY: experiment log
 
-Four training runs (A to D) led to the final model, **run C with two fixes**. Run E came later, to test a fix for chat spellings. Unless a line says otherwise, scores are on validation (500 words and 508 sentences per direction), with capitals and punctuation ignored. The final model was scored on the test set once, after it was chosen: see the [README](README.md#results). The full tables with 95% intervals are in [results/validation/val-report.md](results/validation/val-report.md).
+Four training runs (A to D) led to the final model, **run C with two fixes**. Runs E and F came later, to test fixes for chat spellings. Unless a line says otherwise, scores are on validation (500 words and 508 sentences per direction), with capitals and punctuation ignored. The final model was scored on the test set once, after it was chosen: see the [README](README.md#results). The full tables with 95% intervals are in [results/validation/val-report.md](results/validation/val-report.md).
 
 ## All runs side by side
 
@@ -71,7 +71,7 @@ My target was 95, so the last filter is just under it. It also throws away many 
    - The right answer is among the 4 for 65.4% of validation words, so that is the ceiling.
    - **This test flatters it:** all 500 correct answers are in the Wikipedia counts. Names and slang in real chat often are not.
 
-## Runs A, B, D and E
+## Runs A, B, D, E and F
 
 **Run A** set the baseline: 2 passes over words and 4 copies of each sentence. By loss, the best model was step 1,500. By accuracy, the last one (step 3,178) was clearly better on Hindi → Roman words. From run B on, the best model is chosen by accuracy. Run A here means the last step.
 
@@ -79,7 +79,14 @@ My target was 95, so the last filter is just under it. It also throws away many 
 
 **Run D** was run C plus 8,034 rows of single words rescued from rejected sentences. No measure changed clearly (mean CER, D minus C: -0.30 to +1.84). Most of the gap comes from one sentence where D repeated a phrase until the length limit. It was not worth the extra code, so its recipe is not in this repository. Its answers are in `results/validation`.
 
-**Run E** is the fix for chat spellings. It continued from run C's best model for one pass (learning rate 1e-4), with a shortened copy of every Roman → Hindi sentence that can be shortened. On chat as typed, WER fell from 33.7 to 21.8. On normal sentences it fell from 17.9 to 17.1 (E minus C: -1.5 to -0.3), and nothing else on normal validation changed clearly. On the test set, scored later for comparison only, it was clearly better on Hindi → Roman words (65.9 vs 63.7) and clearly worse on Roman → Hindi words (48.2 vs 50.1), with no clear change on sentences ([report](results/run-e/test-report.md)). It is kept as an experiment: the final model is still run C. The rules and limits are in the [README](README.md#run-e-a-short-experiment-for-chat-spellings), the scores in [results/run-e/report.md](results/run-e/report.md).
+**Run E** is the fix for chat spellings. It continued from run C's best model for one pass (learning rate 1e-4), with a shortened copy of every Roman → Hindi sentence that can be shortened. On chat as typed, WER fell from 33.7 to 21.8. On normal sentences it fell from 17.9 to 17.1 (E minus C: -1.5 to -0.3), and nothing else on normal validation changed clearly. On the test set, scored later for comparison only, it was clearly better on Hindi → Roman words (65.9 vs 63.7) and clearly worse on Roman → Hindi words (48.2 vs 50.1), with no clear change on sentences ([report](results/run-e/test-report.md)). It is kept as an experiment: the final model is still run C. The rules and limits are in the [README](README.md#runs-e-and-f-chat-spellings), the scores in [results/run-e/report.md](results/run-e/report.md).
+
+**Run F** trains from the original Gemma for 3 passes (5,787 steps, on a Colab L4), with run C's settings and rows, more short forms, a shortened copy of every Roman → Hindi sentence that can be shortened, and up to 5,000 everyday Wikipedia sentences per pass. The Roman side of those sentences uses spellings that people wrote in Dakshina. The best model was step 4,347, chosen on five groups including shortened sentences (mean CER 10.60, against 11.05 for E and 11.55 for C).
+- **Better:** chat as typed (WER 16.8, E 21.8, C 33.7), shortened validation sentences (17.8, 20.6, 28.1) and normal Roman → Hindi sentences (validation 15.3, test 15.8 against C's 19.3).
+- **Worse than C on test:** Roman → Hindi words (47.7 vs 50.1 exact) and Hindi → Roman sentences (WER 29.0 vs 27.8). More than half of the second gap comes from 5 of 5,000 answers that got stuck repeating a phrase.
+- **Not separated:** more passes, everyday sentences and more short forms all changed at once, so we can't say which helped most.
+
+Reports: [validation and chat](results/run-f/report.md), [test](results/run-f/test-report.md). Run C is still the final model.
 
 ## Final model
 

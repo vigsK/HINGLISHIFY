@@ -2,6 +2,8 @@
 
 python train.py --out outputs/C
 python train.py --out outputs/C --resume        (continue after a break)
+python train.py --out outputs/E --recipe E --start-from outputs/C/best --passes 1 --lr 1e-4
+python train.py --out outputs/F --recipe F --passes 3 --micro-tokens 4096       (on an A100)
 """
 import argparse
 import json
@@ -9,6 +11,7 @@ import math
 import random
 import shutil
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import torch
@@ -23,10 +26,11 @@ from translit.metrics import mean_cer
 from translit.normalize import first_line
 from translit.prompts import IGNORE, encode
 from translit.recipes import PASSES, RECIPES
+from translit.shorten import short_items
 
 LORA_LAYERS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 MAX_LEN = 256           # longer rows are left out (66 of 103,666 in run C)
-MICRO_TOKENS = 1024     # most tokens on the GPU at once
+MICRO_TOKENS = 1024     # most tokens on the GPU at once: right for a 16 GB T4
 
 
 def get_args(argv=None):
@@ -45,7 +49,9 @@ def get_args(argv=None):
     p.add_argument("--eval-every", type=int, help="steps between accuracy checks (default: a quarter of a pass)")
     p.add_argument("--check-sents", type=int, default=100, help="validation sentences per check and direction, with 5 times as many words")
     p.add_argument("--patience", type=int, default=4, help="stop after this many checks in a row without a new best")
+    p.add_argument("--micro-tokens", type=int, default=MICRO_TOKENS, help="most tokens on the GPU at once. More is faster on a bigger GPU")
     p.add_argument("--save-every", type=int, help="also save 'last' this often, without scoring")
+    p.add_argument("--start-from", help="folder of a trained adapter to continue from, with a new learning rate and new data")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--overfit", type=int, help="sanity check: train on this many rows only, and score those same rows")
     p.add_argument("--hub-repo", help="private Hugging Face repo for checkpoints")
@@ -112,10 +118,10 @@ def answer_tokens(rows):
     return sum(x != IGNORE for r in rows for x in r["labels"])
 
 
-def train_step(model, optimizer, rows, lr, pad):
+def train_step(model, optimizer, rows, lr, pad, max_tokens=MICRO_TOKENS):
     """One weight update on one batch. Returns the mean loss per answer token."""
     n, loss = answer_tokens(rows), 0.0
-    for piece in micro_batches(rows):
+    for piece in micro_batches(rows, max_tokens):
         part = answer_loss(model, *collate(piece, pad, model.device)) / n
         part.backward()                         # gradients add up across the pieces
         loss += part.item()
@@ -140,7 +146,7 @@ def validation_loss(model, rows, pad):
 
 
 def accuracy(model, tok, items):
-    """(mean CER of the four groups, scores of each group), on generated answers."""
+    """(mean CER of the groups, scores of each group), on generated answers."""
     causal_lm = model.get_base_model()
     usual = causal_lm.config._attn_implementation
     causal_lm.set_attn_implementation("eager")      # the default gives wrong answers in batches on a T4
@@ -199,6 +205,8 @@ def main(argv=None):
         items = val_items(a.data, "hi", a.seed)
         check_items = [i for d in ("r2n", "n2r") for kind, times in (("word", 5), ("sent", 1))
                        for i in [i for i in items if (i.direction, i.kind) == (d, kind)][:times * a.check_sents]]
+        if a.recipe in ("E", "F"):     # a fifth group, or the best model would be chosen on normal spelling only
+            check_items += [replace(i, kind="short") for i in short_items(a.data, "hi", a.seed)[:a.check_sents]]
     train, val = fits(rows), fits([Row(i.lang, i.direction, i.kind, i.source, i.refs[0]) for i in items])
     per_pass = math.ceil(len(train) / a.batch)
     max_steps = a.max_steps or a.passes * per_pass
@@ -216,6 +224,8 @@ def main(argv=None):
         if not (out / "log.jsonl").exists():        # a new session keeps the earlier history
             shutil.copy(out / "last" / "log.jsonl", out)
         print(f"resumed at step {state['step']}", flush=True)
+    elif a.start_from:
+        model = PeftModel.from_pretrained(base, a.start_from, is_trainable=True)    # keeps its rank and dropout
     else:
         model = get_peft_model(base, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=a.dropout,
                                                 target_modules=LORA_LAYERS, task_type="CAUSAL_LM"))
@@ -252,6 +262,8 @@ def main(argv=None):
         return state["bad"] >= a.patience
 
     # 3. Training loop
+    if a.start_from and not a.resume:
+        check(0)                # the score to beat: if training only makes it worse, 'best' stays the starting model
     model.train()
     step, number, stopped, losses, started = 0, 0, False, [], time.time()
     while step < max_steps and not stopped:
@@ -264,7 +276,8 @@ def main(argv=None):
             if step <= state["step"]:           # already done before the restart
                 continue
             torch.manual_seed(a.seed + step - 1)    # same dropout after a restart
-            losses.append(train_step(model, optimizer, [train[i] for i in batch], learning_rate(step - 1, max_steps, a.lr), pad))
+            losses.append(train_step(model, optimizer, [train[i] for i in batch], learning_rate(step - 1, max_steps, a.lr),
+                                     pad, a.micro_tokens))
             if step % 25 == 0:
                 log(step=step, train_loss=round(sum(losses) / len(losses), 4), minutes=round((time.time() - started) / 60, 1))
                 losses = []

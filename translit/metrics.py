@@ -22,8 +22,8 @@ def score_one(item, answer, view="main"):
     edits, chars = min(((distance(got, r), len(r)) for r in refs), key=lambda x: x[0] / max(1, x[1]))
     ref = refs[0].split()
     return {"exact": int(got in refs), "edits": edits, "chars": chars,
-            "word_edits": distance(got.split(), ref) if item.kind == "sent" else 0,
-            "words": len(ref) if item.kind == "sent" else 0}
+            "word_edits": distance(got.split(), ref) if item.kind != "word" else 0,
+            "words": len(ref) if item.kind != "word" else 0}
 
 
 def summarise(scores):
@@ -34,7 +34,7 @@ def summarise(scores):
 
 
 def mean_cer(items, answers):
-    """Average CER of the four groups, so words and sentences count equally. Lower is better."""
+    """Average CER of the groups, so words and sentences count equally. Lower is better."""
     groups = {}
     for i, x in zip(items, answers):
         groups.setdefault((i.direction, i.kind), []).append(score_one(i, x))

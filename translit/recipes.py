@@ -1,4 +1,5 @@
 """The training rows of each run. Run C is the final model; A and B are the steps that led to it.
+Run E continues from run C, with chat-style spellings. Run F starts from the original Gemma, with both and new everyday sentences.
 
 Every recipe takes (data folder, language, seed, pass number) and returns the shuffled rows for that pass.
 """
@@ -6,8 +7,10 @@ import random
 from collections import Counter, defaultdict
 
 from .data import MAX_MEANINGS, Row, held_out, known_words, load_sentences, load_words, word_rows
+from .everyday import for_pass, human_spellings, load_everyday, romanise
 from .normalize import clean_roman, score_view
 from .pairs import load_pairs
+from .shorten import MORE, short_rows
 
 PASSES = 2      # run C spreads the generated sentences over this many passes
 
@@ -107,4 +110,23 @@ def run_b(root, lang, seed=13, number=0):
     return rows
 
 
-RECIPES = {"A": run_a, "B": run_b, "C": run_c}
+def run_e(root, lang, seed=13, number=0):
+    """Run C's rows, plus a shortened copy of every Roman to Hindi sentence. Meant to start from run C's model."""
+    rows = run_c(root, lang, seed, number + PASSES)     # new sentence versions, not the ones run C trained on
+    rng = random.Random(f"{seed}-{number}-short")
+    rows = rows + short_rows(rows, rng)
+    rng.shuffle(rows)
+    return rows
+
+
+def run_f(root, lang, seed=13, number=0):
+    """Run C's rows and new everyday sentences, plus a shortened copy of every Roman to Hindi sentence."""
+    rng, spellings = random.Random(f"{seed}-{number}-everyday"), human_spellings(root, lang)
+    rows = run_c(root, lang, seed, number)
+    rows += [Row(lang, "r2n", "sent", *romanise(t, spellings, rng)) for t in for_pass(load_everyday(root, lang), number)]
+    rows += short_rows(rows, rng, MORE)
+    rng.shuffle(rows)
+    return rows
+
+
+RECIPES = {"A": run_a, "B": run_b, "C": run_c, "E": run_e, "F": run_f}

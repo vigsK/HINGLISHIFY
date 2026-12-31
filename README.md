@@ -238,14 +238,14 @@ Run C on 30 chat-style messages per direction, not used for training or for choo
 - **English words are the second gap:** `assignment` → असेम्बलमेंट.
 - **Every answer:** [Roman → Hindi](results/chat/roman_to_hindi.md), [Hindi → Roman](results/chat/hindi_to_roman.md).
 
-### Run E: a short experiment for chat spellings
+### Runs E and F: chat spellings
 
-A one-pass experiment to handle short chat messages such as `kl mil rhe h`. **Run C is still the final model,** and the test scores at the top are run C's.
+Two experiments to handle short chat messages such as `kl mil rhe h`. **Run C is still the final model,** and the test scores at the top are run C's.
 
-- **Outcome:** WER on chat as typed fell from 33.7 to 21.8 (30 messages), and scores on normal text stayed close to run C's.
+- **Outcome:** WER on chat as typed fell from 33.7 to 21.8 with run E, and to **16.8 with run F** (30 messages).
 - **Idea:** people drop letters in predictable ways, so we can make chat spellings from the sentences we have.
-- **Data:** every Roman → Hindi training sentence that can be shortened gets a second, shortened copy. The Hindi answer does not change.
-- **Training:** one more pass from run C's best model, at half the learning rate (1e-4). Other settings are the same.
+- **Run E:** one more pass from run C's best model, at half the learning rate. Every Roman → Hindi sentence that can be shortened gets a second, shortened copy.
+- **Run F:** 3 passes from the original Gemma, with run C's settings. It has the shortened copies, more short forms, and up to 5,000 everyday Wikipedia sentences per pass, with Roman spellings that people wrote in Dakshina.
 
 | Rule | Example |
 |---|---|
@@ -255,75 +255,59 @@ A one-pass experiment to handle short chat messages such as `kl mil rhe h`. **Ru
 | Drop the final `n` of a nasal vowel, often | `kahan` → `kaha` |
 | Sometimes drop every vowel inside the word | `steel` → `stl` |
 
-Example: `is kriya ko praglan kahte hai` → `is kriya ko prgln khte h`
-
 - Each sentence shortens 30% to 90% of its words, because real messages mix both styles.
-- Apart from the common words, only words of 3 to 7 letters change.
 - Single words are not shortened: a lone `h` could be है or हैं.
 - The normal sentences stay, so clean spelling is not forgotten.
-- Rows per pass: 103,666 → 113,648. With the new rows, `h` goes from 14 examples to about 4,100.
+- Rows per pass: 103,666 (C) → 113,648 (E) → about 123,000 (F).
 
 **Results, Roman → Hindi**
 
-| | Run C | Run E |
-|---|---|---|
-| Chat as typed, WER ↓ | 33.7 | **21.8** |
-| Chat as typed, fully right ↑ | 3 of 30 | **7 of 30** |
-| The 84 shortened words, right ↑ | 42 | **65** |
-| Chat with clean spelling, WER ↓ | **9.4** | 9.9 |
-| Validation sentences, shortened, WER ↓ | 28.1 | **20.6** |
-| Validation sentences, normal, WER ↓ | 17.9 | **17.1** |
+| | Run C | Run E | Run F |
+|---|---|---|---|
+| Chat as typed, WER ↓ | 33.7 | 21.8 | **16.8** |
+| Chat as typed, fully right ↑ | 3 of 30 | 7 of 30 | **8 of 30** |
+| The 84 shortened words, right ↑ | 42 | 65 | **71** |
+| Chat with clean spelling, WER ↓ | **9.4** | 9.9 | 10.4 |
+| 50 slang and very short messages, WER ↓ | 44.6 | 24.8 | **19.8** |
+| Validation sentences, shortened, WER ↓ | 28.1 | 20.6 | **17.8** |
+| Validation sentences, normal, WER ↓ | 17.9 | 17.1 | **15.3** |
 
-- Both validation gains are clear (95% intervals do not include 0). No other validation score changed clearly.
-- Hindi → Roman chat stayed about the same (22 → 21 of 30 fully right).
+- Run F's gains on both validation rows are clear against C and E (95% intervals do not include 0).
+- Hindi → Roman chat stayed about the same (22, 21 and 20 of 30 fully right).
 
 **Overall test scores:** the same test set as run C, scored after run C was chosen, for comparison only
 
-| | Metric | Run C (final) | Run E |
-|---|---|---|---|
-| Roman → Hindi words | Exact match ↑ | **50.1** | 48.2 |
-| | CER ↓ | **18.2** | 19.0 |
-| Hindi → Roman words | Exact match ↑ | 63.7 | **65.9** |
-| | CER ↓ | 10.3 | **9.7** |
-| Roman → Hindi sentences | WER ↓ | 19.3 | 18.5 |
-| | CER ↓ | 10.8 | 10.4 |
-| Hindi → Roman sentences | WER ↓ | 27.8 | 28.2 |
-| | CER ↓ | 8.3 | 8.5 |
+| | Metric | Run C (final) | Run E | Run F |
+|---|---|---|---|---|
+| Roman → Hindi words | Exact match ↑ | 50.1 | 48.2 ▼ | 47.7 ▼ |
+| | CER ↓ | 18.2 | 19.0 ▼ | 19.3 ▼ |
+| Hindi → Roman words | Exact match ↑ | 63.7 | **65.9** | 63.2 |
+| | CER ↓ | 10.3 | **9.7** | 10.1 |
+| Roman → Hindi sentences | WER ↓ | 19.3 | 18.5 | **15.8** |
+| | CER ↓ | 10.8 | 10.4 | **7.9** |
+| Hindi → Roman sentences | WER ↓ | 27.8 | 28.2 | 29.0 ▼ |
+| | CER ↓ | 8.3 | 8.5 | 8.8 |
 
-- Bold marks a clear difference (its 95% interval does not include 0). The sentence scores are too close to call.
-- On normal text, neither model is better overall. Run E's clear gain is on chat spellings.
-- Full scores and intervals: [run E's test report](results/run-e/test-report.md).
+- **Bold:** clearly better than run C. **▼:** clearly worse. The rest is too close to call.
+- **Run F is best for typing Hindi sentences in Roman,** in normal and short spelling. It costs a little on single words and Hindi → Roman.
 
-**Very short messages:** 20 new ones of 2 to 4 words, written by Claude after run E was trained
-
-| | Run C | Run E |
-|---|---|---|
-| Fully right ↑ | 6 of 20 | **10 of 20** |
-| WER ↓ | 37.5 | **20.8** |
-| Shortened words right ↑ | 17 of 34 | **25 of 34** |
-
-| Typed | Right answer | Run C | Run E |
-|---|---|---|---|
-| `kya kr rhe ho` | क्या कर रहे हो | क्या क्र रहे हो | क्या कर रहे हो ✓ |
-| `sb bdhiya` | सब बढ़िया | एसबी भदिया | सब बढ़िया ✓ |
-| `pta nhi` | पता नहीं | पीटा नहीं | पता नहीं ✓ |
-| `mt kr yr` | मत कर यार | एमटी के आरवाई | मत कर रेल |
-| `kha ho` | कहाँ हो | खा हो | खा हो |
-
-- Run E fixed 4 messages and broke none. Each of its 10 misses has one wrong word.
-- On 30 longer messages with new slang, run E made fewer errors but still got most new words wrong.
+| Typed | Right answer | Run C | Run E | Run F |
+|---|---|---|---|---|
+| `kch nhi` | कुछ नहीं | केच नहीं | कच नहीं | कुछ नहीं ✓ |
+| `sb bdhiya` | सब बढ़िया | एसबी भदिया | सब बढ़िया ✓ | सब बढ़िया ✓ |
+| `mt kr yr` | मत कर यार | एमटी के आरवाई | मत कर रेल | मत कर रेल |
 
 **Read these numbers with care**
-- The shortened validation sentences use run E's own rules, so 20.6 flatters it. Chat is the fairer test.
-- Run E was built after seeing run C fail on the first 30 messages, and both chat sets are small.
+- The shortened validation sentences use our own rules, so they flatter runs E and F. Chat is the fairer test.
+- Both chat sets are small, and we had read them before building run F.
 - The test set has normal spelling, so it does not measure the chat fix.
 
-**What it did not fix**
-- **English words:** `gym pakka` → जिम पैक, and `serious` came out in Russian letters.
+**What is still wrong**
+- **English words:** `ok done` → ठीक डोना, and `serious` came out in Russian letters.
 - **Unclear short forms:** `kha h tu?` was read as खा (eat), not कहाँ (where).
-- **Unseen words:** no change (23.9% → 23.2% right inside sentences), because run E adds spellings, not new words.
+- **Unseen words:** no real change (23.9% → 24.4% right inside sentences), because we added spellings, not new words.
 
-Run E's full output: [report](results/run-e/report.md). Its code is not in this repository, which covers the final model.
+Full output: [run E](results/run-e/report.md) ([test](results/run-e/test-report.md)), [run F](results/run-f/report.md) ([test](results/run-f/test-report.md)). The rules are in `translit/shorten.py`.
 
 ## Common errors
 
@@ -343,10 +327,10 @@ Some "errors" are fair spellings that Dakshina does not list: `rifles` → र�
 
 ## Next steps
 
-1. Test run E on messages from real people. If the gain holds, make it part of the final model.
+1. Test run F on messages from real people. If the gain holds, make it part of the final model.
 2. Add English words and names in Hindi letters, and allow only Hindi letters in Hindi answers.
 3. Train ByT5-Small, a byte-level model, on the same data (see below).
-4. Stop repeated phrases during generation.
+4. Stop repeated phrases during generation: run F got stuck in 7 of 10,000 test sentences.
 
 ### Why a byte-level model could do better
 
@@ -409,7 +393,9 @@ HINGLISHIFY/
 │   ├── data.py                 Reads and splits Dakshina, and keeps held-out text out
 │   ├── sounds.py               Checks that a Roman word sounds like its Hindi word
 │   ├── pairs.py                Chooses and filters the generated pairs
-│   ├── recipes.py              The training rows of runs A, B and C
+│   ├── recipes.py              The training rows of runs A, B, C, E and F
+│   ├── shorten.py              Chat spellings, for runs E and F
+│   ├── everyday.py             Run F's new everyday sentences
 │   ├── prompts.py              The prompt format
 │   ├── generate.py             Loads the model and generates answers
 │   ├── rerank.py               Chooses between answers with word counts
@@ -430,10 +416,10 @@ HINGLISHIFY/
 │   ├── test/                   Final test scores
 │   ├── validation/             Every model's answers on validation, and the report
 │   ├── chat/                   Every chat message with the model's answer
-│   ├── run-e/                  Run E's report: the chat spelling experiment
+│   ├── run-e/, run-f/          Reports of runs E and F: the chat spelling experiments
 │   └── pair_review/            The 200 hand-labelled pairs
 │
-├── EXPERIMENTS.md              Runs A to E, and every problem we hit
+├── EXPERIMENTS.md              Runs A to F, and every problem we hit
 └── requirements.txt
 ```
 
@@ -444,7 +430,7 @@ HINGLISHIFY/
 
 ## What AI wrote
 
-I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle, and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
+I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle and Colab, and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
 
 ## Data and licences
 
