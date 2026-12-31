@@ -51,18 +51,18 @@ Blue is training data, yellow is held-out data that never trains the model, purp
 
 **Test set, scored once,** after the model and all settings were fixed on validation: 4,442 Roman and 2,500 Hindi words, and 5,000 sentences per direction.
 
-| | Metric | Original Gemma, instructions | Original Gemma, 5 examples | Run C | **Run C + word counts (final)** |
-|---|---|---|---|---|---|
-| Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 39.2 | **50.1** |
-| | CER ↓ | 62.2 | 47.9 | 22.0 | **18.2** |
-| Hindi → Roman words | Exact match ↑ | 5.6 | 27.8 | **63.7** | same |
-| | CER ↓ | 81.9 | 29.8 | **10.3** | same |
-| Roman → Hindi sentences | WER ↓ | 89.7 | 94.4 | **19.3** | same |
-| | CER ↓ | 73.3 | 77.6 | **10.8** | same |
-| Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | **27.8** | same |
-| | CER ↓ | 76.3 | 56.4 | **8.3** | same |
+| | Metric | Original Gemma | Run C | **Run C + word counts (final)** |
+|---|---|---|---|---|
+| Roman → Hindi words | Exact match ↑ | 6.9 | 39.2 | **50.1** |
+| | CER ↓ | 62.2 | 22.0 | **18.2** |
+| Hindi → Roman words | Exact match ↑ | 5.6 | **63.7** | same |
+| | CER ↓ | 81.9 | **10.3** | same |
+| Roman → Hindi sentences | WER ↓ | 89.7 | **19.3** | same |
+| | CER ↓ | 73.3 | **10.8** | same |
+| Hindi → Roman sentences | WER ↓ | 96.2 | **27.8** | same |
+| | CER ↓ | 76.3 | **8.3** | same |
 
-All numbers are percentages. Every gain over the original Gemma with 5 examples is clear (its 95% interval does not include 0). Intervals are in [the test report](results/test/test-report.md).
+All numbers are percentages. The original Gemma gets written instructions and no examples. Every gain over it is clear (the 95% intervals do not overlap). Intervals are in [the test report](results/test/test-report.md).
 
 **Test agrees with validation.** Validation had 500 words and 508 sentences per direction, never used for training.
 
@@ -73,7 +73,7 @@ All numbers are percentages. Every gain over the original Gemma with 5 examples 
 | Roman → Hindi sentences, WER | 17.9 | 19.3 |
 | Hindi → Roman sentences, WER | 27.8 | 27.8 |
 
-**New words are still the weak point.** Inside test sentences, only 23.1% of the Hindi words that training never contained come out right from Roman, and 36.0% in the other direction. The original Gemma with 5 examples gets 4.6% and 13.1%.
+**New words are still the weak point.** Inside test sentences, only 23.1% of the Hindi words that training never contained come out right from Roman, and 36.0% in the other direction. The original Gemma gets 5.7% and 6.9%.
 
 The sections below use validation, where all choices were made. A dictionary baseline and the other runs are in [the validation report](results/validation/val-report.md).
 
@@ -162,7 +162,7 @@ The filter is strict because the first two versions let wrong spellings through.
 
 **Two fixes when it answers, without training**
 1. **No repeated marks.** The model once wrote the same dot 424 times. It can no longer write the same vowel sign or dot twice in a row.
-2. **Word counts for single Roman words.** A single word has no context. The model gives 4 answers, and how often each is used in Hindi Wikipedia helps to choose: `ghumti` → घूमती, not घुमती. The weight (0.55 model, 0.45 frequency) was chosen on 1,000 other dev words.
+2. **Word counts for single Roman words.** A single word has no context. The model gives 4 answers, and how often each is used in Hindi Wikipedia helps to choose: `ghumti` → घूमती, not घुमती. The weight (0.55 model, 0.45 frequency) was chosen on 1,000 other dev words. This is n-best reranking with linear interpolation, as in IndicXlit: `score(w) = 0.55 × P_model(w) + 0.45 × P_freq(w)`.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
