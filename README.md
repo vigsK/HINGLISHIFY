@@ -85,6 +85,38 @@ The sections below use validation, where all choices were made. A dictionary bas
 
 **Read the word counts column with care.** Dakshina's word lists come from Wikipedia, and so do the counts, so this test suits them. Expect a smaller gain on real chat.
 
+## Data preparation
+
+**1. Clean the text.** Training, inference and scoring use the same functions, in `translit/normalize.py`.
+
+| | Hindi | Roman |
+|---|---|---|
+| One standard Unicode form (NFC), single spaces, no invisible characters | yes | yes |
+| Hindi digits become 0 to 9 (५ → 5) | yes | |
+| Lower case | | yes |
+
+Punctuation stays in the training text. It is only ignored when scoring.
+
+**2. Keep held-out text out.**
+- Words train on the train split. Sentences train on the dev split, with 500 distinct sentences held out for validation.
+- Only the separate dev and test files are read, because Dakshina's plain `rejoined.tsv` mixes the two.
+- Dev sentences that also appear in the test set are dropped.
+- No generated pair contains a word from the dev or test lists, or a validation or test sentence. Training stops if one does.
+
+**3. Build the rows.**
+- Every sentence pair gives two rows, one per direction.
+- A word with several answers keeps the one that most annotators gave.
+- A Roman word listed for 5 or more Hindi words is left out of Roman → Hindi, because it has no clear answer.
+- Sentences change on each pass: some are cut to a shorter piece, and some Roman words get another listed spelling.
+- New words come from [back-transliteration](#run-c-the-final-model), explained below.
+
+**4. Make the prompt.** Each row becomes one chat turn, and the loss counts only the answer:
+
+```
+User:  Roman to Hindi: kal milte hain
+Model: कल मिलते हैं
+```
+
 ## Run C, the final model
 
 **The problem it solves.** Two earlier runs were weak on Hindi words they had never seen. More practice on the same words did not help: run B memorised them. The model needed new words.
@@ -302,8 +334,6 @@ HINGLISHIFY/
 ├── EXPERIMENTS.md              Runs A to D, and every problem we hit
 └── requirements.txt
 ```
-
-**How leaks are prevented.** Words train on the train split. Sentences train on the dev split, with 500 distinct sentences held out for validation. Dev sentences that also appear in the test set are dropped. No generated pair contains a word from the dev or test lists, or a validation or test sentence. Training stops if a generated pair breaks this.
 
 ## What is missing
 
