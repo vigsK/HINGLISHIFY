@@ -211,8 +211,34 @@ Some "errors" look like fair spellings that Dakshina does not list: `rifles` →
 
 1. Train on shortened chat spellings, then test on messages collected from real people.
 2. Add English words and names written in Hindi letters.
-3. Try a character-level model such as ByT5 as a comparison: Gemma's word pieces hide the letters inside a word.
+3. Train ByT5-Small, a byte-level model, on the same data and compare (see below).
 4. Stop repeated phrases during generation.
+
+### Why a byte-level model could do better
+
+Transliteration works letter by letter, but Gemma does not read letters. Its tokenizer cuts words into pieces, and similar words are cut in different ways:
+
+| Word | Gemma's pieces |
+|---|---|
+| घूमती | घ + ूम + ती |
+| घुमती | घु + मती |
+| `nahi` | nahi |
+| `nhi` | n + hi |
+
+The first two words differ by one vowel sign, yet share no piece. So the model has to learn the spelling of each piece from examples, which is hard for new words. That fits our main errors: unseen words and wrong vowel signs.
+
+[ByT5](https://arxiv.org/abs/2105.13626) has no word pieces. It reads and writes the raw bytes of the text, so घूमती and घुमती differ only in the bytes of that one sign. Its paper tests this on Dakshina itself (single words, Roman to native script, 12 languages, dev set):
+
+| Model | Size | Input | CER ↓ |
+|---|---|---|---|
+| mT5-Small | 300M | Word pieces | 20.7 |
+| ByT5-Small | about 300M | Bytes | **9.8** |
+
+ByT5-Small is also less than a third of the size of Gemma 3 1B.
+
+- **Not tested here.** These numbers are an average over 12 languages, so they cannot be compared with our Hindi scores. They show that bytes helped when the size stayed the same.
+- **The cost is length.** A Hindi letter takes 3 bytes, so long sentences become slow. The gain is also only shown for single words, and sentences need context too.
+- **It would not fix chat spellings alone.** `nhi` and `kl` still need examples in training.
 
 ## Run it
 
