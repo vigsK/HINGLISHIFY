@@ -49,22 +49,19 @@ Blue is training data, yellow is held-out data that never trains the model, purp
 
 ## Results
 
-**Test set, scored once,** after the model and all settings were fixed on validation: 4,442 Roman and 2,500 Hindi words, and 5,000 sentences per direction.
 
-| | Metric | Original Gemma | Run C | **Run C + word counts (final)** |
-|---|---|---|---|---|
-| Roman → Hindi words | Exact match ↑ | 6.9 | 39.2 | **50.1** |
-| | CER ↓ | 62.2 | 22.0 | **18.2** |
-| Hindi → Roman words | Exact match ↑ | 5.6 | **63.7** | same |
-| | CER ↓ | 81.9 | **10.3** | same |
-| Roman → Hindi sentences | WER ↓ | 89.7 | **19.3** | same |
-| | CER ↓ | 73.3 | **10.8** | same |
-| Hindi → Roman sentences | WER ↓ | 96.2 | **27.8** | same |
-| | CER ↓ | 76.3 | **8.3** | same |
+| | Metric | Original Gemma | **Run C (final)** |
+|---|---|---|---|
+| Roman → Hindi words | Exact match ↑ | 6.9 | **50.1** |
+| | CER ↓ | 62.2 | **18.2** |
+| Hindi → Roman words | Exact match ↑ | 5.6 | **63.7** |
+| | CER ↓ | 81.9 | **10.3** |
+| Roman → Hindi sentences | WER ↓ | 89.7 | **19.3** |
+| | CER ↓ | 73.3 | **10.8** |
+| Hindi → Roman sentences | WER ↓ | 96.2 | **27.8** |
+| | CER ↓ | 76.3 | **8.3** |
 
 All numbers are percentages. The original Gemma gets written instructions and no examples. Every gain over it is clear (the 95% intervals do not overlap). Intervals are in [the test report](results/test/test-report.md).
-
-**Test agrees with validation.** Validation had 500 words and 508 sentences per direction, never used for training.
 
 | Final model | Validation | Test |
 |---|---|---|
@@ -83,7 +80,7 @@ The sections below use validation, where all choices were made. A dictionary bas
 - CER and WER are our own short code, because a word can have several correct spellings. They were checked against the `jiwer` library on the 2,016 validation answers.
 - The only cleaning of model output is taking its first non-empty line, the same for every model.
 
-**Read the word counts column with care.** Dakshina's word lists come from Wikipedia, and so do the counts, so this test suits them. Expect a smaller gain on real chat.
+**Word counts help with single Roman words only.** They raise exact match from 39.2 to 50.1, and lower CER from 22.0 to 18.2, without more training. Dakshina's word lists come from Wikipedia, and so do the counts, so this test suits them. Expect a smaller gain on real chat.
 
 ## Data preparation
 
@@ -158,7 +155,23 @@ The filter is strict because the first two versions let wrong spellings through.
 | 17,756 sentences | Dakshina dev sentences, two versions each: shorter pieces and other listed spellings |
 | 5,761 words and 3,131 sentences | The generated pairs, half of the sentences in each pass |
 
-**Settings.** LoRA rank 32, alpha 64, dropout 0.1, on attention and feed-forward layers (2.5% of the weights). Learning rate 2e-4 with 3% warm-up and a cosine to zero, batch 64, fp32. Two passes, 3,238 steps, about 2 h 35 min on one Kaggle T4. The best model (step 2,835) is chosen by accuracy on validation, not by loss, because loss picked the wrong model in run A. [The executed notebook](notebooks/run_c_executed.ipynb) has the full log.
+**Settings**
+
+| Setting | Value |
+|---|---|
+| LoRA | Rank 32, alpha 64, dropout 0.1 |
+| Layers trained | Attention and feed-forward (2.5% of the weights). The rest of Gemma is frozen |
+| Optimizer | AdamW, weight decay 0.01, gradients clipped at 1.0 |
+| Learning rate | 2e-4, with 3% warm-up, then a cosine fall to zero |
+| Batch size | 64 |
+| Length | 2 passes, 3,238 steps |
+| Longest row | 256 tokens (66 of 103,666 rows were longer and left out) |
+| Accuracy checks | Every quarter pass. Training stops after 4 checks in a row with no new best |
+| Number format | fp32 |
+| Random seed | 13 |
+| Hardware | One Kaggle T4, about 2 h 35 min |
+
+The best model (step 2,835) is chosen by accuracy on validation, not by loss, because loss picked the wrong model in run A. [The executed notebook](notebooks/run_c_executed.ipynb) has the full log.
 
 **Two fixes when it answers, without training**
 1. **No repeated marks.** The model once wrote the same dot 424 times. It can no longer write the same vowel sign or dot twice in a row.
@@ -247,7 +260,7 @@ For example, `is kriya ko praglan kahte hai` becomes `is kriya ko prgln khte h`,
 
 This adds 9,982 rows to one pass (103,666 → 113,648). In them, `h` goes from 14 examples to about 4,100, and `nhi` from 2 to about 190.
 
-**Training.** Run E continues from run C's best model for one pass, at half the learning rate (1e-4).
+**Training.** Run E continues from run C's best model for one pass, at half the learning rate (1e-4). The other settings are the same.
 
 **The result.** Roman → Hindi:
 
