@@ -403,9 +403,10 @@ HINGLISHIFY/
 │   └── baselines.py            Prompts for the original Gemma, and the dictionary baseline
 │
 ├── data/hi/generated/pairs.tsv The generated pairs of run C (already made)
-├── chat_messages/              30 chat messages per direction, with expected answers
+├── chat_messages/              30 chat messages per direction, and 50 with slang, with expected answers
 ├── notebooks/
-│   └── run_c_executed.ipynb    The real training run of run C, with its outputs
+│   ├── run_c_executed.ipynb    The real training run of run C, with its outputs
+│   └── run_f_executed.ipynb    The same for run F, with its scoring
 │
 ├── huggingface/
 │   ├── model_card.md           The page of the published model

@@ -86,7 +86,7 @@ My target was 95, so the last filter is just under it. It also throws away many 
 - **Worse than C on test:** Roman → Hindi words (47.7 vs 50.1 exact) and Hindi → Roman sentences (WER 29.0 vs 27.8). More than half of the second gap comes from 5 of 5,000 answers that got stuck repeating a phrase.
 - **Not separated:** more passes, everyday sentences and more short forms all changed at once, so we can't say which helped most.
 
-Reports: [validation and chat](results/run-f/report.md), [test](results/run-f/test-report.md). Run C is still the final model.
+[Executed notebook](notebooks/run_f_executed.ipynb). Reports: [validation and chat](results/run-f/report.md), [test](results/run-f/test-report.md). Run C is still the final model.
 
 ## Final model
 
