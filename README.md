@@ -49,7 +49,7 @@ flowchart TB
 
 
 <details>
-<summary><b>All numbers, with the original Gemma and character error rate (CER)</b></summary>
+<summary><b>All metrics</b></summary>
 
 | | Metric | Original Gemma, no examples | Original Gemma, 5 examples | LoRA alone | Full alone | **Full + helpers (final)** |
 |---|---|---|---|---|---|---|
