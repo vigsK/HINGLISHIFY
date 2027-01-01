@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# data: only run C's generated pairs are in Git. get_data.py downloads the rest
+# data: only run C's generated pairs are in Git. The README says how to download the rest
 data/*
 !data/hi/
 data/hi/*

@@ -216,6 +216,27 @@ flowchart LR
 
 Run E was a short experiment for chat spellings. Every run and problem: [EXPERIMENTS.md](EXPERIMENTS.md).
 
+### Smaller versions of run G (quantisation)
+
+The same run G in four number formats, on dev data and one L4 GPU. Scores are with the helpers, in percent:
+
+| | 32-bit (used for the test scores) | 16-bit | 8-bit | 4-bit |
+|---|---|---|---|---|
+| Size of the weights ↓ | 4.00 GB | 2.00 GB | 1.30 GB | **0.95 GB** |
+| Most GPU memory ↓ | 5.04 GB | 2.52 GB | 1.98 GB | **1.51 GB** |
+| One chat message, typical ↓ | **543 ms** | 633 ms | 1,968 ms | 748 ms |
+| Sentences per second, in batches ↑ | **12.5** | 12.3 | 4.0 | 9.5 |
+| Roman → Hindi words, exact ↑ | 66.7 | 66.7 | 66.6 | 66.5 |
+| Hindi → Roman words, exact ↑ | 74.4 | 74.4 | 74.5 | 74.2 |
+| Roman → Hindi sentences, WER ↓ | 8.7 | 8.7 | 8.7 | 8.7 |
+| Hindi → Roman sentences, WER ↓ | 23.8 | 23.8 | 23.8 | 23.9 |
+| Same answer as 32-bit, without helpers ↑ | - | 98.2 | 95.8 | 88.4 |
+
+- **Smaller, but not faster.** The 8-bit and 4-bit versions use bitsandbytes, which saves memory but adds work to every step. Times are for the model alone, without the helpers.
+- **Our rule, set before the run:** the 95% interval of every change must stay within 1 point, with and without the helpers. 16-bit and 8-bit pass. 4-bit just misses: without helpers, Hindi → Roman words fall from 73.3 to 72.2 (interval −1.9 to −0.3).
+- **The final system stays in 32-bit:** it was the fastest here, and the test scores were measured with it.
+- **Do not compare these word scores with the tables above.** They cover more dev words (2,320 Roman and 2,500 Hindi), and the helpers' weights for single Roman words were chosen again on 1,000 other dev words.
+
 ## Real chat text
 
 Chat-style messages, not used for training. We had read them while building runs E, F and G, so they are not a blind test.
@@ -323,10 +344,10 @@ pip install -r requirements.txt
 python transliterate.py "yr koi jugaad kr de" "नमस्ते दोस्त"
 ```
 
-Rescore the saved answers without a GPU:
+Rescore the saved answers without a GPU. The first command downloads the Hindi part of Dakshina into `data/hi`. The archive is 2 GB, but only that part is stored:
 
 ```bash
-python get_data.py                                          # Hindi part of Dakshina, into data/hi
+mkdir -p data && curl -L https://storage.googleapis.com/gresearch/dakshina/dakshina_dataset_v1.0.tar | tar -xf - -C data --strip-components=1 dakshina_dataset_v1.0/hi
 python evaluate.py report --out results/run-g --compare run-g-helpers run-g-final      # validation
 python chat.py report --out results/run-g/chat
 ```
@@ -335,7 +356,6 @@ Train run G again. You need access to [Gemma](https://huggingface.co/google/gemm
 
 ```bash
 python prepare_g.py letters                                 # Roman spellings from the letter model
-python prepare_g.py gemma --model RUN_F                     # and from run F, a folder with its full model (needs jax)
 python prepare_g.py table                                   # people's spellings first, then a mix of the two
 python prepare_g.py shards                                  # 2.4 million rows, as tokens
 python train_g.py --shards outputs/g-data --out outputs/G --lr 1e-4
@@ -344,19 +364,20 @@ python evaluate.py candidates --name run-g --model outputs/G/best
 python apply_helpers.py --name run-g
 ```
 
+The `table` step also needs run F's spellings (`gemma.tsv`). The script that collected them is not in this repository.
+
 Runs A to F use `train.py` (`python train.py --out outputs/C` is run C).
 
 ## Project structure
 
 ```
 HINGLISHIFY/
-├── get_data.py                 1. Downloads the Hindi part of Dakshina
-├── prepare_g.py                2. Run G's 2.4 million rows
-├── train_g.py                  3. Run G's training: all layers, with checks and checkpoints
-├── evaluate.py                 4. Answers, scores with intervals, and the report
-├── apply_helpers.py            5. Adds the helpers to saved answers
-├── chat.py                     6. The chat message tests
-├── transliterate.py            7. The final system on any text
+├── prepare_g.py                1. Run G's 2.4 million rows
+├── train_g.py                  2. Run G's training: all layers, with checks and checkpoints
+├── evaluate.py                 3. Answers, scores with intervals, and the report
+├── apply_helpers.py            4. Adds the helpers to saved answers
+├── chat.py                     5. The chat message tests
+├── transliterate.py            6. The final system on any text
 ├── make_pairs.py, train.py     Runs A to F: run C's extra pairs, and LoRA training
 │
 ├── translit/                   Code shared by the scripts above
@@ -365,7 +386,6 @@ HINGLISHIFY/
 │   ├── simulate.py             Run G's simulated Roman spellings and its mix of rows
 │   ├── letters.py              Helper: the letter model
 │   ├── combine.py              Helpers, Gemma and word counts decide together
-│   ├── gemma_jax.py            Gemma in JAX, to collect run F's spellings quickly
 │   ├── sounds.py               Checks that a Roman word sounds like its Hindi word
 │   ├── pairs.py                Chooses and filters run C's generated pairs
 │   ├── recipes.py              The training rows of runs A, B, C, E and F

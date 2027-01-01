@@ -1,6 +1,6 @@
 """Build the public page of the final model (run G with its helpers) and the demo. Nothing is uploaded without --upload.
 
-python huggingface/publish.py model                 (needs HF_TOKEN, Dakshina from get_data.py and a GPU, or 10 GB of memory)
+python huggingface/publish.py model                 (needs HF_TOKEN, Dakshina, see the README and a GPU, or 10 GB of memory)
 python huggingface/publish.py space                 (needs nothing)
 python huggingface/publish.py model --upload        (a private page; add --public when it is ready)
 python huggingface/publish.py space --upload --public       (changes the live demo; if it does not start, the old one is put back)

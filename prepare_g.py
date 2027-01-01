@@ -1,9 +1,11 @@
 """Make run G's training data.
 
 python prepare_g.py letters                             (CPU: the letter model spells Wikipedia's words)
-python prepare_g.py gemma  --model outputs/F            (GPU or TPU: run F suggests Roman spellings for Wikipedia's words)
 python prepare_g.py table                               (mixes human, letter-model and Gemma spellings into one table)
 python prepare_g.py shards --rows 2400000               (CPU: draws the training rows and turns them into tokens)
+
+"table" also needs data/hi/generated/g/gemma.tsv: run F's Roman spellings for Wikipedia's words, one word per line, as
+word, spelling, log(how often it was given), spelling, ... with tabs between. The script that collected them is not in this repository.
 """
 import argparse
 import json
@@ -13,16 +15,14 @@ import os
 import random
 import re
 import time
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
-from translit.data import Item, held_out, load_words, val_items
+from translit.data import held_out, load_words, val_items
 from translit.letters import HINDI, Letters, human_words
 from translit.pairs import wiki_lines
 from translit.prompts import END, user_text
-from translit.recipes import _spellings
 from translit.rerank import load_counts
 from translit.simulate import (GROUPS, Rows, banned_words, build_table, check_rows, count_kinds, describe, load_table, mix_spellings, read_scores,
                                save_table, shares, wiki_pieces)
@@ -36,7 +36,7 @@ def folder(a):
     return out
 
 
-# 1. Suggestions of the letter model and of Gemma
+# 1. Suggestions of the letter model
 
 def spell(word):
     return "\t".join([word, *(f"{r}\t{math.log(c):.3f}" for r, c in LETTERS.spell(word, HINDI, 40))]) + "\n"
@@ -61,33 +61,6 @@ def tuning_words(root):
         if native not in val:
             human.setdefault(native, {})[roman] = count
     return human
-
-
-def suggest(a):
-    """Ask run F for several Roman spellings of every common word. How often it gives a spelling shows how likely that is."""
-    import jax
-    from transformers import AutoTokenizer
-    from translit import gemma_jax
-    counts, banned, known = load_counts(a.data, "hi"), banned_words(a.data, "hi"), set(_spellings(a.data, "hi"))
-    words = [w for w, c in counts.items() if c >= a.least and w not in banned and w not in known and 1 < len(w) <= 24]
-    words = sorted(set(words[:a.limit or None]) | set(sorted(tuning_words(a.data))[:a.limit or None]), key=len)
-    weights, config = gemma_jax.load(a.model)
-    weights, write = jax.device_put(weights), gemma_jax.Writer(config, AutoTokenizer.from_pretrained(a.model), a.batch)
-    print(f"{len(words):,} words for Gemma to spell", flush=True)
-    start, path, size = time.time(), folder(a) / "gemma.tsv", a.batch // a.times
-    with open(path, "w", encoding="utf-8") as f:
-        for s in range(0, len(words), size):
-            part = words[s:s + size]
-            items = [Item(w, "hi", "n2r", "word", w, (), w) for w in part for _ in range(a.times)]
-            found = write(weights, items, key=jax.random.key(s))
-            for n, word in enumerate(part):
-                spelled = Counter(x.lower() for x in found[n * a.times:(n + 1) * a.times] if x.isascii() and x.isalpha())
-                if spelled:
-                    f.write("\t".join([word, *(f"{r}\t{math.log(c):.3f}" for r, c in spelled.most_common())]) + "\n")
-            if s // size % 50 == 0:
-                f.flush()
-                done, minutes = s + len(part), (time.time() - start) / 60
-                print(f"{done:,} words, {minutes:.1f} min, {minutes / done * (len(words) - done):.1f} min left", flush=True)
 
 
 # 2. The table
@@ -218,13 +191,10 @@ def shards(a):
 
 def main(argv=None):
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["letters", "gemma", "table", "shards"])
+    p.add_argument("command", choices=["letters", "table", "shards"])
     p.add_argument("--data", default="data")
     p.add_argument("--model", default="google/gemma-3-1b-it")
     p.add_argument("--letters", default="data/hi/generated/g/letters.tsv", help="the letter model's spellings")
-    p.add_argument("--least", type=int, default=3, help="how often a word must appear in Wikipedia")
-    p.add_argument("--batch", type=int, default=1024)
-    p.add_argument("--times", type=int, default=8, help="how many spellings to ask for each word")
     p.add_argument("--rows", type=int, default=2_400_000)
     p.add_argument("--shard-rows", type=int, default=50_000)
     p.add_argument("--cut", type=float, default=CUT)
@@ -233,7 +203,7 @@ def main(argv=None):
     p.add_argument("--limit", type=int, default=0, help="for quick checks: use only this many lines or words")
     p.add_argument("--out", default="outputs/g-data")
     a = p.parse_args(argv)
-    {"letters": letters, "gemma": suggest, "table": table, "shards": shards}[a.command](a)
+    {"letters": letters, "table": table, "shards": shards}[a.command](a)
 
 
 if __name__ == "__main__":
