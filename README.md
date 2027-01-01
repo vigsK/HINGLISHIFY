@@ -95,14 +95,6 @@ LoRA's training rows, about 123,000 per epoch:
 | Up to 5,000 sentences | Everyday Wikipedia sentences with Roman spellings that people wrote |
 | The rest | Shortened copies of the Roman → Hindi sentences (`nahi` → `nhi`) |
 
-Full's 2,399,748 training rows:
-
-| Rows | Share | Source |
-|---|---|---|
-| Simulated sentences | 68% | Synthetic pairs from back-transliterated Wikipedia sentences, mostly Roman → Hindi; 30% of the Roman → Hindi inputs are augmented with rule-based chat-spelling noise (`dekh` → `dkh`) |
-| Single words | 23% | Both directions |
-| Real sentence pairs | 9% | Dakshina's dev sentences without the held-out ones, with more of them in the last fifth of training |
-
 - take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
 - words from the train split, sentences from the dev split, with 500 held out for validation.
 -  a letter model and word counts correct Gemma's words.
