@@ -165,7 +165,7 @@ Some "errors" are managable: `orlando` → ऑरलैंडो, where Dakshina
    - **RL (such as GRPO):** reward answers by how few characters are wrong, so the model trains on the score we report.
 4. Try ByT5-Small, which reads bytes instead of word pieces.
 
-**What is missing:** only Hindi is trained, the chat messages are few and not from real chats, and the script that collected LoRA's spellings for Full's training data is not included.
+**What is missing:** only Hindi is trained, and the chat messages are few and not from real chats.
 
 ## Project structure
 
