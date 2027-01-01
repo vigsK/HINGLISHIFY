@@ -9,6 +9,8 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 कल 5 बजे मिलते हैं                       →   kal 5 baje milte hain
 ```
 
+- **Model:** [vigsK/hinglishify-gemma-3-1b-full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full)
+- **Try it:** [demo on Hugging Face](https://huggingface.co/spaces/kv590/hinglishify). Sign in to Hugging Face first: visitors who are not signed in get only a few answers a day
 - **Base model:** `google/gemma-3-1b-it`, fully fine-tuned
 - **Data:** the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina)
 - **Final system:** run G with its helpers (a small letter model and word counts)
@@ -58,20 +60,20 @@ Blue: training data. Yellow: held-out data, never trained on. Purple: a step. Gr
 
 Dakshina's Hindi test set, all 16,942 questions, in percent:
 
-| | Metric | Original Gemma | Run C (before) | Run G alone | **Run G + helpers (final)** |
-|---|---|---|---|---|---|
-| Roman → Hindi words | Exact match ↑ | 6.9 | 50.1 | 46.1 | **65.8** |
-| | CER ↓ | 62.2 | 18.2 | 15.8 | **9.8** |
-| Hindi → Roman words | Exact match ↑ | 5.6 | 63.7 | 71.6 | **75.8** |
-| | CER ↓ | 81.9 | 10.3 | 7.2 | **5.5** |
-| Roman → Hindi sentences | WER ↓ | 89.7 | 19.3 | 9.5 | **8.9** |
-| | CER ↓ | 73.3 | 10.8 | 3.6 | **3.3** |
-| Hindi → Roman sentences | WER ↓ | 96.2 | 27.8 | **24.2** | **24.2** |
-| | CER ↓ | 76.3 | 8.3 | 6.5 | **6.2** |
+| | Metric | Original Gemma, no examples | Original Gemma, 5 examples | Run C (before) | Run G alone | **Run G + helpers (final)** |
+|---|---|---|---|---|---|---|
+| Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 50.1 | 46.1 | **65.8** |
+| | CER ↓ | 62.2 | 47.9 | 18.2 | 15.8 | **9.8** |
+| Hindi → Roman words | Exact match ↑ | 5.6 | 27.8 | 63.7 | 71.6 | **75.8** |
+| | CER ↓ | 81.9 | 29.8 | 10.3 | 7.2 | **5.5** |
+| Roman → Hindi sentences | WER ↓ | 89.7 | 94.4 | 19.3 | 9.5 | **8.9** |
+| | CER ↓ | 73.3 | 77.6 | 10.8 | 3.6 | **3.3** |
+| Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | 27.8 | **24.2** | **24.2** |
+| | CER ↓ | 76.3 | 56.4 | 8.3 | 6.5 | **6.2** |
 
 - **Every gain of the final system over run C is clear:** the 95% intervals of the differences do not include 0 ([test report](results/run-g/test-report.md)).
 - **Run C here includes its two fixes,** word counts for single Roman words among them. Run G alone has no counts. With the same counts it gets 53.4 on Roman → Hindi words.
-- **The original Gemma** gets written instructions and no examples ([report](results/test/test-report.md)).
+- **The original Gemma** gets written instructions, without examples or with 5 from the training data ([report](results/test/test-report.md)). The examples help, except on Roman → Hindi sentences. The final system is far ahead of both.
 
 | Final system | Validation | Test |
 |---|---|---|
@@ -226,10 +228,41 @@ Chat-style messages, not used for training. We had read them while building runs
 | 50 slang and very short messages | 44.6 | 24.8 | 19.8 | **12.8** | 15.5 |
 | Validation sentences, shortened by our rules | 28.1 | 20.6 | 17.8 | 9.8 | **9.5** |
 
-- **The helpers hurt on these chat messages.** The letter model does not know slang, so it can talk Gemma out of a right answer: `mt kr yr` is मत कर यार alone, but मत कर या with helpers. Names suffer too: `sarvam` → सर्वं.
+**How does it do?** Much better than before, but far from solved. The final system gets 11 of 30 messages fully right as typed, and 20 of 30 with clean spelling. Hindi → Roman is easier: 26 of 30, with and without helpers (run C: 22).
+
+**Why?** It knows the spellings it was trained on.
+- **Run C** had almost none. One pass of its training had `hai` 6,369 times but `h` 14 times.
+- **Run G** has about 456,000 rows in chat spelling, 19% of its training. Simple rules make them: `dekh` → `dkh`, `nahi` → `nhi`.
+- **A short form outside those rules is usually wrong.** We checked all 219 shortened words in the 80 messages:
+
+| Shortened words | Run G alone, right | Run G + helpers, right |
+|---|---|---|
+| Our rules can make them: `bht`, `nhi`, `krta` | 189 of 205 (92%) | 180 of 205 (88%) |
+| Our rules cannot: `rs`, `msg`, `thnx` | 5 of 14 | 2 of 14 |
+
+**Where does it break?** Answers of the final system:
+
+| Problem | Example |
+|---|---|
+| Abbreviations | `500 rs` → 500 रूस (Russia), not रुपये. `feb` → फेब, not फरवरी |
+| Short forms with two readings | `kha h tu?` → कहा है तू, not कहाँ |
+| English words | `exam` → एकं, not एग्जाम. `late h` → लाते हैं, not लेट है |
+| Slang and names that the helpers change | `mt kr yr` → मत कर या, not यार. `sarvam` → सर्वं |
+
+- **The helpers hurt here.** The letter model does not know slang, so it can talk Gemma out of a right answer: run G alone writes मत कर यार.
 - **That is why the demo also offers run G without helpers.** We did not change the final system for it: that choice was already made, and these sets are small.
-- **Hindi → Roman:** 26 of 30 fully right, with and without helpers (run C: 22).
-- **Every answer:** [final system](results/run-g/chat/roman_to_hindi.md), [without helpers](results/run-g/chat-without-helpers/roman_to_hindi.md), [slang](results/run-g/slang/roman_to_hindi.md). Run G's chat answers were made on a Mac in half precision.
+
+**How would we close the gaps, and what would we need?**
+
+| Gap | What we would do | What we would need |
+|---|---|---|
+| Abbreviations | Add them to the spelling rules and train again | A list of common ones with their full words, and a few GPU hours |
+| English words and names | Add them to the training words | Pairs of English words and names with their usual Hindi spelling |
+| The helpers | Trust them less on short, chat-like words | Chat messages kept only for tuning |
+| Two readings | Train on more short messages, where only the other words can tell | Real conversations, not only Wikipedia sentences |
+| A fair score | Test on messages that nobody saw while building | A few hundred real messages, shared with permission, without personal details, and checked by two Hindi readers |
+
+**Every answer:** [final system](results/run-g/chat/roman_to_hindi.md), [without helpers](results/run-g/chat-without-helpers/roman_to_hindi.md), [slang](results/run-g/slang/roman_to_hindi.md). Run G's chat answers were made on a Mac in half precision.
 
 ## Common errors
 
@@ -249,8 +282,8 @@ Some "errors" are fair: `orlando` → ऑरलैंडो, where Dakshina has 
 
 ## Next steps
 
-1. Trust the helpers less for short, chat-like words, tuned on messages from real people.
-2. Add English words and names in Hindi letters.
+1. Close the chat gaps [listed above](#real-chat-text), starting with abbreviations, English words and names.
+2. Trust the helpers less for short, chat-like words, tuned on messages from real people.
 3. Choose the helpers' weights on data that is separate from validation.
 4. Try ByT5-Small, a byte-level model, on the same data (see below).
 

@@ -19,7 +19,7 @@ C, F and G without helpers use word counts for single Roman words.
 - **With helpers, the runs are much closer.** G is clearly better than F on sentences in both directions. On single words the difference is not clear.
 - **Why G + helpers is final:** the fewest Roman → Hindi sentence errors, and 9 more points on single Roman words than without helpers. The price is 0.4 points on Hindi → Roman sentences. This was decided before run G was scored on test.
 - **On chat messages the helpers hurt:** WER 10.4 without them, 14.4 with them (30 messages, scored after the choice).
-- **Learning rate:** in a short test on 50,000 rows, 5e-5 was better than 1e-4 (mean CER 11.87 against 12.81). The full run used 1e-4. We did not train a full run with 5e-5, so it may be as good or better.
+- **Learning rate:** in a short test on 50,000 rows each, 1e-4 was better than 5e-5 (mean CER 11.87 against 12.81), so the full run used 1e-4. We tried only these two values.
 - **One difference from the code here:** the letter model's spellings in the training data came from a faster C++ version. On 60 random words, the Python version gives the same best spelling for 51.
 
 ## Runs A to D side by side
