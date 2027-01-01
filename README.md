@@ -104,15 +104,10 @@ LoRA's training rows, about 123,000 per epoch:
 | | LoRA (final) | Full |
 |---|---|---|
 | Method | LoRA: rank 32, alpha 64, dropout 0.1 | Full fine-tuning, token embeddings frozen |
-| Trainable parameters | 26 million | 698 million |
 | Training examples | About 123,000 per epoch | 2,399,748 |
 | Epochs | 3 | 1 |
 | Batch size | 64 examples | About 320 examples (16,384 tokens) |
-| Optimizer | AdamW, weight decay 0.01 | AdamW, weight decay 0.01 |
 | Peak learning rate | 2e-4 | 1e-4 |
-| Schedule | 3% warm-up, cosine decay | 300 warm-up steps, linear decay |
-| Gradient clipping | 1.0 | 1.0 |
-| Precision | fp32 | bf16 mixed precision |
 
 ## Chat text scenario
 
