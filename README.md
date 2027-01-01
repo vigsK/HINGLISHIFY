@@ -84,8 +84,6 @@ Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, �
 | Roman → Hindi sentences, WER ↓ | 8.7 | 8.7 | 8.7 | 8.7 |
 | Hindi → Roman sentences, WER ↓ | 23.8 | 23.8 | 23.8 | 23.9 |
 
-- **Smaller, not faster:** 4-bit is about a quarter of the size with almost the same accuracy, but the 32-bit model was the fastest. Without the helpers, 4-bit drops from 73.3 to 72.2 on Hindi → Roman words.
-- **Setup:** one L4 GPU, 8-bit and 4-bit with bitsandbytes ([notebook](notebooks/optimisation_test.ipynb)). Accuracy is with the helpers, times are without them.
 - **Dev data, not the test set,** so do not compare these scores with the charts above.
 
 ## Data and training
