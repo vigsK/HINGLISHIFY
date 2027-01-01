@@ -1,4 +1,4 @@
-# HINGLISHIFY (SARVAM AI ASSIGNEMNT)
+# HINGLISHIFY (SARVAM AI ASSIGNMENT)
 
 **Roman ↔ Hindi transliteration with Gemma 3 1B.** 
 
@@ -8,7 +8,7 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 ```
 
 - **Final model:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) (full finetuning)  
-- **LORA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LORA finetuning on Kaggle T4  )
+- **LoRA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Kaggle T4)
 - **Demo:** [Hugging Face Space](https://huggingface.co/spaces/kv590/hinglishify) 
 - **Data:** [Dakshina](https://github.com/google-research-datasets/dakshina) (hindi only)
 
@@ -39,7 +39,7 @@ flowchart TB
 
 ## Results
 
-![Comparision Benchmark](results/test-scores.png)
+![Comparison Benchmark](results/test-scores.png)
 
 **Compared with industry models**
 
@@ -71,6 +71,23 @@ Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, �
 - **Helpers:** part of the gain is theirs; on validation, LoRA with helpers comes close.
 - **Reports:** [final system](results/hinglishify-gemma-3-1b-full/test-report.md), [original Gemma](results/original-gemma/test-report.md), [LoRA](results/hinglishify-gemma-3-1b-lora/test-report.md).
 
+**Optimised (quantised) versions of Full**
+
+| | 32-bit (used for the test scores) | 16-bit | 8-bit | 4-bit |
+|---|---|---|---|---|
+| Size of the weights ↓ | 4.00 GB | 2.00 GB | 1.30 GB | **0.95 GB** |
+| Peak GPU memory ↓ | 5.04 GB | 2.52 GB | 1.98 GB | **1.51 GB** |
+| Time for one chat message ↓ | **543 ms** | 633 ms | 1,968 ms | 748 ms |
+| Sentences per second, in batches ↑ | **12.5** | 12.3 | 4.0 | 9.5 |
+| Roman → Hindi words, exact match ↑ | 66.7 | 66.7 | 66.6 | 66.5 |
+| Hindi → Roman words, exact match ↑ | 74.4 | 74.4 | 74.5 | 74.2 |
+| Roman → Hindi sentences, WER ↓ | 8.7 | 8.7 | 8.7 | 8.7 |
+| Hindi → Roman sentences, WER ↓ | 23.8 | 23.8 | 23.8 | 23.9 |
+
+- **Smaller, not faster:** 4-bit is about a quarter of the size with almost the same accuracy, but the 32-bit model was the fastest. Without the helpers, 4-bit drops from 73.3 to 72.2 on Hindi → Roman words.
+- **Setup:** one L4 GPU, 8-bit and 4-bit with bitsandbytes ([notebook](notebooks/optimisation_test.ipynb)). Accuracy is with the helpers, times are without them.
+- **Dev data, not the test set,** so do not compare these scores with the charts above.
+
 ## Data and training
 
 Full's 2,399,748 training rows:
@@ -84,7 +101,6 @@ Full's 2,399,748 training rows:
 - **Idea:** take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
 - **Split:** words from the train split, sentences from the dev split, with 500 held out for validation.
 - **Helpers:** a letter model and word counts correct Gemma's words.
-- **8-bit and 4-bit versions:** [notebook](notebooks/optimisation_test.ipynb).
 
 **Hyperparameters**
 
@@ -185,7 +201,7 @@ hinglishify/
 
 ## What AI wrote
 
-I used Ai coding tools throughout. It wrote most of the code and text in this repository. I planned the implementation, chose the direction and the final model, and ran most of the training and scoring. Custom AI obsrevability layer for logging. ML lifecycle practices and skills.md for proper leverage.
+I used AI coding tools throughout. It wrote most of the code and text in this repository. I planned the implementation, chose the direction and the final model, and ran most of the training and scoring. Custom AI observability layer for logging. ML lifecycle practices and skills.md for proper leverage.
 
 I manually labelled the 200 sentence pairs for back-transliteration, and proposed the chat edge cases.
 
