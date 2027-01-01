@@ -10,18 +10,19 @@ from huggingface_hub import snapshot_download
 
 from translit.combine import Combiner
 from translit.rerank import pick
-from transliterate import FINAL, Transliterator, direction_of
+from transliterate import FINAL, FULL as FULL_REPO, Transliterator, direction_of
 
 # A folder also works, for testing
-FULL_MODEL = os.environ.get("FULL_MODEL", FINAL)
-LORA_MODEL = os.environ.get("LORA_MODEL", "vigsK/hinglishify-gemma-3-1b-lora")
+FULL_MODEL = os.environ.get("FULL_MODEL", FULL_REPO)
+LORA_MODEL = os.environ.get("LORA_MODEL", FINAL)
 FULL, LORA = "Hinglishify-Gemma-3-1B-Full", "Hinglishify-Gemma-3-1B-LoRA"
 WEIGHTS = {FULL: 0.6, LORA: 0.5}       # the model's share against word counts, as in each run's scores
 MAX_CHARS = 300
 
-# Example messages with the Full model's saved answers, so choosing one needs no GPU. The LoRA model answers them live
+# Example messages with saved answers, so choosing one needs no GPU. A missing answer is made live
 EXAMPLES = json.loads(Path(__file__).with_name("examples.json").read_text(encoding="utf-8"))
-SAVED = {(message, FULL, on): a[key] for group in EXAMPLES.values() for message, a in group.items() for on, key in ((True, "run_g"), (False, "run_g_alone"))}
+KEYS = {"run_g": (FULL, True), "run_g_alone": (FULL, False), "lora": (LORA, True), "lora_alone": (LORA, False)}
+SAVED = {(message, *KEYS[key]): answer for group in EXAMPLES.values() for message, a in group.items() for key, answer in a.items()}
 
 
 full = FULL_MODEL if os.path.isdir(FULL_MODEL) else snapshot_download(FULL_MODEL)
@@ -69,15 +70,15 @@ def chart(title, note, scores):
 
 
 SCORES = (
-    "<h2>Word errors</h2><p>Out of 100 words, how many are wrong. Shorter is better. LoRA and Full are shown without the helpers. LoRA with helpers was never scored on these sets.</p><div class='grid'>"
-    + chart("Roman → Hindi", "5,000 test sentences", {"Original": 89.7, "LoRA": 15.8, "Full": 9.5, "Full + helpers": 8.9})
-    + chart("Hindi → Roman", "5,000 test sentences", {"Original": 96.2, "LoRA": 29.0, "Full": 24.2, "Full + helpers": 24.2})
-    + chart("Chat spelling → Hindi", "30 messages, seen while building both models", {"LoRA": 16.8, "Full": 10.4, "Full + helpers": 14.4}) + "</div>")
+    "<h2>Word errors</h2><div class='grid'>"
+    + chart("Roman → Hindi", "5,000 test sentences", {"Original": 89.7, "LoRA (final)": 15.8, "Full": 9.5, "Full + helpers": 8.9})
+    + chart("Hindi → Roman", "5,000 test sentences", {"Original": 96.2, "LoRA (final)": 29.0, "Full": 24.2, "Full + helpers": 24.2})
+    + chart("Chat spelling → Hindi", "30 messages, seen while building both models", {"LoRA (final)": 16.8, "Full": 10.4, "Full + helpers": 14.4}) + "</div>")
 INDICXLIT, LLMS = "https://aclanthology.org/2023.findings-emnlp.4/", "https://arxiv.org/abs/2505.19851"
-OURS = "https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full"
+OURS, OURS_FULL = "https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora", "https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full"
 # Name, percent wrong, and the page the score comes from
-WORDS = [("IndicXlit + word counts", 27.6, INDICXLIT), ("GPT-4.5", 29.3, LLMS), ("GPT-4o", 30.9, LLMS), ("Ours: Full + helpers", 34.2, OURS),
-         ("IndicXlit", 39.5, INDICXLIT), ("Gemma 3 27B", 47.9, LLMS)]
+WORDS = [("IndicXlit + word counts", 27.6, INDICXLIT), ("GPT-4.5", 29.3, LLMS), ("GPT-4o", 30.9, LLMS), ("Ours: Full + helpers", 34.2, OURS_FULL),
+         ("IndicXlit", 39.5, INDICXLIT), ("Gemma 3 27B", 47.9, LLMS), ("Ours: LoRA (final)", 52.3, OURS)]
 
 
 def compare(title, note, scores, longest):
@@ -89,13 +90,12 @@ def compare(title, note, scores, longest):
 
 
 BENCHMARK = (
-    "<h2>Compared with other models</h2><p>Single words, Roman → Hindi, on the Dakshina test set. Out of 100 words, how many are wrong. Shorter is better.</p>"
-    "<p class='key'><span><i></i>Our model</span><span><i class='base'></i>Other models, from published papers</span></p><div class='grid wide'>"
-    + compare("Single words", "2,500 test words", WORDS, 47.9) + "</div>"
+    "<h2>Compared with other models</h2><div class='grid wide'>"
+    + compare("Single words", "2,500 test words", WORDS, 52.3) + "</div>"
     "<details><summary>Where the tests differ</summary><ul>"
     "<li>We did not run the other models. Each name links to the page its score comes from.</li>"
-    "<li><b>Ours:</b> the helpers use word counts. Plain IndicXlit does not. Without the helpers, Full gets 46.6 wrong.</li>"
-    "<li><b>IndicXlit:</b> same scoring rule as ours, but a stricter test. It removed every test word from training. Our training could include 521 of the 2,500. On the other words, Full + helpers gets 39.2 wrong.</li>"
+    "<li><b>Ours:</b> LoRA and the helpers use word counts. Plain IndicXlit does not. Without the helpers, Full gets 46.6 wrong.</li>"
+    "<li><b>IndicXlit:</b> same scoring rule as ours, but a stricter test. It removed every test word from training. Full's training could include 521 of the 2,500. On the other words, Full + helpers gets 39.2 wrong.</li>"
     "<li><b>GPT-4.5, GPT-4o and Gemma 3 27B:</b> scored on all 4,451 spelling pairs of the same list. Counted that way, Full + helpers would get about 35.1 wrong.</li>"
     "<li>We found no published score to compare for Hindi → Roman.</li></ul></details>")
 CSS = """
@@ -114,10 +114,6 @@ CSS = """
 .words .wide a {color: inherit; padding: 0; margin: 0; text-decoration: none}
 .words .wide a:hover, .words .wide a:focus {text-decoration: underline}
 .words .wide dd:hover i {filter: brightness(1.15)}
-.words .key {display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: 13px}
-.words .key span {display: inline-flex; align-items: center; gap: 8px}
-.words .key i {width: 12px; height: 12px; border-radius: 2px; background: var(--right)}
-.words .key i.base {background: var(--neutral-400)}
 .words details {margin-top: 12px; font-size: 14px}
 .words summary {cursor: pointer; font-weight: 600}
 .words li {margin: 4px 0 4px 20px; list-style: disc}
@@ -133,12 +129,12 @@ THEME = gr.themes.Base(primary_hue="emerald", neutral_hue="stone", radius_size="
 
 
 with gr.Blocks(title="HINGLISHIFY") as demo:
-    gr.HTML("<h1>HINGLISHIFY</h1><p>Type Hindi in English letters and get Hindi, or the other way round.</p>", elem_classes="words")
+    gr.HTML("<h1>HINGLISHIFY (Sarvam Assignment Demo)</h1><p>Type Hindi in English letters and get Hindi, or the other way round.</p>", elem_classes="words")
     with gr.Row(equal_height=True):         # side by side on a wide screen, one below the other on a phone
         with gr.Column():
             text = gr.Textbox(label="Your text", lines=2, placeholder="yr koi jugaad kr de")
-            choice = gr.Radio([FULL, LORA], value=FULL, label="Model")
-            use_helpers = gr.Checkbox(value=True, label="Helpers", info="A small letter model and word counts check every word. Best for single words. For chat spelling, turn them off.")
+            choice = gr.Radio([(f"{LORA} (final)", LORA), (f"{FULL} (extended)", FULL)], value=LORA, label="Model")
+            use_helpers = gr.Checkbox(value=False, label="Helpers", info="A small letter model and word counts check every word. Best for single words. For chat spelling, turn them off.")
             button = gr.Button("Convert", variant="primary")
         with gr.Column():
             output = gr.Textbox(label="Answer", lines=5, elem_classes="answer")
@@ -147,13 +143,13 @@ with gr.Blocks(title="HINGLISHIFY") as demo:
     for setting in (choice, use_helpers):
         setting.input(switch, [*inputs, output], output, api_visibility="private")
     # Choosing one fills in the text, then shows its answer
-    examples = gr.Examples(list(EXAMPLES["fun"]), text, label="Fun inputs", examples_per_page=20, cache_examples=False)
+    examples = gr.Examples(list(EXAMPLES["fun"]), text, label="Sample inputs", examples_per_page=20, cache_examples=False)
     examples.load_input_event.success(respond, inputs, output, api_visibility="private")
 
     gr.HTML(SCORES, elem_classes="words")
     gr.HTML(BENCHMARK, elem_classes="words")
     gr.Markdown("Sign in to Hugging Face if you reach the free daily limit. "
-                "[All scores](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) · [Code](https://github.com/vigsK/hinglishify)")
+                "[All scores](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) · [Code](https://github.com/vigsK/hinglishify)")
 
 if __name__ == "__main__":
     demo.launch(theme=THEME, css=CSS)

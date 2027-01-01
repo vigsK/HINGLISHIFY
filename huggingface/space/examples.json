@@ -1,40 +1,30 @@
 {
  "fun": {
-  "sarvam ek boht mahatavpurn indian company hai": {
-   "run_g": "सर्वं एक बोल्ट महत्वपूर्ण इंडियन कंपनी है",
-   "run_g_alone": "सर्वम एक बोहत महत्वपूर्ण इंडियन कंपनी है"
+  "चंदू के चाचा ने चंदू की चाची को चांदनी चौक में चांदी के चम्मच से चटनी चटाई": {
+   "run_g": "chandu ke chacha ne chandu ki chachi ko chandani chowk men chandi ke chammach se chatani chatai",
+   "run_g_alone": "chandu ke chacha ne chandu ki chachi ko chandani chowk men chandi ke chammach se chatani chatai",
+   "lora": "chandu ke chacha ne chandu ki chachi ko chandni chowk men chandi ke chammach se chatni chatai",
+   "lora_alone": "chandu ke चाचा ne chandu ki chachi ko chandni chowk men chandi ke chammj se chatni chatai"
   },
-  "zomato se tamatar mangaate hai": {
-   "run_g": "जोमाटो से टमाटर मंगाते हैं",
-   "run_g_alone": "ज़ोमाटो से टमाटर मंगाते हैं"
+  "क्षमा प्रार्थी हूँ कि झंझट के बीच श्रीमान् ने ज्ञानी जन का व्यंग्य अस्वीकार किया": {
+   "run_g": "kshama prarthi hun ki jhanjhat ke beech shriman ne gyani jan ka vyangya aswikar kiya",
+   "run_g_alone": "kshama prarthi hun ki jhanjhat ke beech shriman ne gyani jan ka vyangya aswikar kiya",
+   "lora": "kshma prarthi hu ki jhanjhat ke beech shriman ne gyani jan ka vyangya asweekar kiya",
+   "lora_alone": "kshma prarthi hu ki jhanjhat ke beech shriman ne gyanani jan ka vyangya asweekar kiya"
   },
-  "claude ne sabka data chura liya aur sorry bhi nhi bola": {
-   "run_g": "क्लॉड ने सबका डाटा चुरा लिया और सॉरी भी नहीं बोला",
-   "run_g_alone": "क्लॉड ने सबका डाटा चुरा लिया और सॉरी भी नहीं बोला"
+  "kshama prarthi hun ki jhanjhat ke beech shriman ne gyani jan ka vyangya aswikar kiya": {
+   "run_g": "क्षमा प्रार्थी हूँ की झंझट के बीच श्रीमान ने ज्ञानी जन का व्यंग्य अस्वीकार किया",
+   "run_g_alone": "क्षमा प्रार्थी हूँ कि झंझट के बीच श्रीमान ने ज्ञानी जन का व्यंग्य अस्वीकार किया",
+   "lora": "क्षमा प्रार्थी हूं की झंझट के बीच श्रीमान ने ज्ञानी जान का व्यंग्य अस्वीकार किया",
+   "lora_alone": "क्षमा प्रतिरही हूं कि घंजनहत के बीच श्रीमान ने ज्ञानी जान का व्यंग्य अस्वीकार किया"
   },
-  "sarvam ka iss country mei koi takkar nhi hai": {
-   "run_g": "सर्वं का आईएसएस कंट्री में कोई टक्कर नहीं है",
-   "run_g_alone": "सर्वम का आईएसएस कंट्री में कोई टक्कर नहीं है"
-  },
-  "mereko 1 trillion parameter model banana hai, ho jayega?": {
-   "run_g": "मैको 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?",
-   "run_g_alone": "मैरीको 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?"
+  "mujhe 1 trillion parameter model banana hai, ho jayega?": {
+   "run_g": "मुझे 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?",
+   "run_g_alone": "मुझे 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?"
   },
   "saari companies software factories banaegi toh kaam kon karega 🥲": {
    "run_g": "सारी कंपनी सॉफ्टवेयर फैक्टरी बनाएगी तोह काम कौन करेगा 🥲",
    "run_g_alone": "सारी कंपनीज़ सॉफ्टवेयर फैक्ट्रीज़ बनाएगी तोह काम कों करेगा 🥲"
-  },
-  "deepmind pagal ho gya hai kitne gande naam rkhta hai": {
-   "run_g": "दीप्मंद पागल हो गया है कितने गंदे नाम रखता है",
-   "run_g_alone": "दीपमन्द पागल हो गया है कितने गंदे नाम रखता है"
-  },
-  "rupay ki jageh salary token me lelo": {
-   "run_g": "रुपये की जगह सैलानी टोकन में लैली",
-   "run_g_alone": "रुपये की जगह सैलानी टोकन में लेलो"
-  },
-  "tum china bus gpu khareedne gaye the, na?": {
-   "run_g": "तुम चाइना बस जीपीयू खरीदने गए थे, न?",
-   "run_g_alone": "तुम चाइना बस जीपीयू खरीदने गए थे, न?"
   }
  },
  "sounds": {

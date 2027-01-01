@@ -7,8 +7,8 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 कल 5 बजे मिलते हैं                       →   kal 5 baje milte hain
 ```
 
-- **Final model:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) (full finetuning)  
-- **LoRA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Colab L4 and T4)
+- **Final model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Colab L4 and T4)
+- **Extended version:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) (full finetuning on an A100; scores higher)
 - **Demo:** [Hugging Face Space](https://huggingface.co/spaces/kv590/hinglishify) 
 - **Data:** [Dakshina](https://github.com/google-research-datasets/dakshina) (hindi only)
 
@@ -18,18 +18,18 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 %%{init: {"flowchart": {"nodeSpacing": 70, "rankSpacing": 60, "padding": 18, "wrappingWidth": 320}, "themeVariables": {"fontSize": "18px"}}}%%
 flowchart TB
     D["<b>Dakshina Hindi</b><br/>words, sentences, Wikipedia text"]:::data
-    R["<b>2.4 million training rows</b><br/>Wikipedia words get Roman spellings"]:::step
-    G["<b>Fine-tune Gemma 3 1B</b><br/>all layers, both directions"]:::step
-    H["<b>Helpers</b><br/>letter model + word counts"]:::step
+    R["<b>About 123,000 training rows per epoch</b><br/>with everyday sentences and chat spelling"]:::step
+    G["<b>Fine-tune Gemma 3 1B with LoRA</b><br/>rank 32, both directions"]:::step
+    H["<b>Word counts</b><br/>choose between answers for single Roman words"]:::step
     V["<b>Validation</b><br/>held out"]:::held
-    F["<b>Final system</b><br/>Full + helpers"]:::out
+    F["<b>Final system</b><br/>LoRA + word counts"]:::out
     T["<b>Test split</b><br/>16,942 questions"]:::held
     E["<b>Final scores</b>"]:::out
 
     D --> R --> G --> F --> E
     D --> H --> F
-    V -->|"chooses"| F
-    T -->|"scored once"| E
+    V -->|"chooses the best step"| G
+    T --> E
 
     classDef data fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
     classDef step fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,color:#0f172a
@@ -41,6 +41,8 @@ flowchart TB
 
 ![Comparison Benchmark](results/test-scores.png)
 
+- **Why LoRA is the final model:** it is small enough to train on one free GPU, as the assignment suggests. Full scores higher, but it was trained on an A100.
+
 **Compared with industry models**
 
 ![Published scores of other models on Roman to Hindi words](results/industry-comparison.png)
@@ -51,25 +53,26 @@ flowchart TB
 <details>
 <summary><b>All metrics</b></summary>
 
-| | Metric | Original Gemma, no examples | Original Gemma, 5 examples | LoRA alone | Full alone | **Full + helpers (final)** |
-|---|---|---|---|---|---|---|
-| Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 36.3 | 46.1 | **65.8** |
-| | CER ↓ | 62.2 | 47.9 | 22.6 | 15.8 | **9.8** |
-| Hindi → Roman words | Exact match ↑ | 5.6 | 27.8 | 63.2 | 71.6 | **75.8** |
-| | CER ↓ | 81.9 | 29.8 | 10.1 | 7.2 | **5.5** |
-| Roman → Hindi sentences | WER ↓ | 89.7 | 94.4 | 15.8 | 9.5 | **8.9** |
-| | CER ↓ | 73.3 | 77.6 | 7.9 | 3.6 | **3.3** |
-| Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | 29.0 | **24.2** | **24.2** |
-| | CER ↓ | 76.3 | 56.4 | 8.8 | 6.5 | **6.2** |
+| | Metric | Original Gemma, no examples | Original Gemma, 5 examples | LoRA alone | **LoRA + word counts (final)** | Full alone | Full + helpers |
+|---|---|---|---|---|---|---|---|
+| Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 36.3 | **47.7** | 46.1 | 65.8 |
+| | CER ↓ | 62.2 | 47.9 | 22.6 | **19.3** | 15.8 | 9.8 |
+| Hindi → Roman words | Exact match ↑ | 5.6 | 27.8 | 63.2 | **63.2** | 71.6 | 75.8 |
+| | CER ↓ | 81.9 | 29.8 | 10.1 | **10.1** | 7.2 | 5.5 |
+| Roman → Hindi sentences | WER ↓ | 89.7 | 94.4 | 15.8 | **15.8** | 9.5 | 8.9 |
+| | CER ↓ | 73.3 | 77.6 | 7.9 | **7.9** | 3.6 | 3.3 |
+| Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | 29.0 | **29.0** | 24.2 | 24.2 |
+| | CER ↓ | 76.3 | 56.4 | 8.8 | **8.8** | 6.5 | 6.2 |
 
 Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, ↓ lower is better.
 
 </details>
 
 - **Scoring:** any romanization that Dakshina lists is correct; capitals and punctuation are ignored.
-- **Test set:** never used for training or settings, but LoRA's test scores were known before Full was designed.
-- **Helpers:** part of the gain is theirs; on validation, LoRA with helpers comes close.
-- **Reports:** [final system](results/hinglishify-gemma-3-1b-full/test-report.md), [original Gemma](results/original-gemma/test-report.md), [LoRA](results/hinglishify-gemma-3-1b-lora/test-report.md).
+- **Test set:** never used for training or settings. LoRA was made the final model after both models' test scores were known, because of the GPU, not the scores.
+- **Word counts:** they change only the single Roman words. Full alone has none; with them it gets 53.4, not 46.1.
+- **Helpers:** a letter model and word counts, used with Full. On validation they help LoRA too, but that was never scored on the test set.
+- **Reports:** [LoRA (final)](results/hinglishify-gemma-3-1b-lora/test-report.md), [Full](results/hinglishify-gemma-3-1b-full/test-report.md), [original Gemma](results/original-gemma/test-report.md).
 
 **Optimised (quantised) versions of Full**
 
@@ -87,6 +90,16 @@ Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, �
 
 ## Data and training
 
+LoRA's training rows, about 123,000 per epoch:
+
+| Rows | Source |
+|---|---|
+| 77,018 single words | Dakshina's word lists and training sentences, both directions |
+| 17,756 sentences | Dakshina's dev sentences without the held-out ones, two versions each |
+| 5,761 words and 3,131 sentences | Generated pairs: real Wikipedia sentences with new words, Roman side written by an earlier LoRA run |
+| Up to 5,000 sentences | Everyday Wikipedia sentences with Roman spellings that people wrote |
+| The rest | Shortened copies of the Roman → Hindi sentences (`nahi` → `nhi`) |
+
 Full's 2,399,748 training rows:
 
 | Rows | Share | Source |
@@ -95,13 +108,13 @@ Full's 2,399,748 training rows:
 | Single words | 23% | Both directions |
 | Real sentence pairs | 9% | Dakshina's dev sentences without the held-out ones, with more of them in the last fifth of training |
 
-- **Idea:** take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
+- **Idea for Full:** take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
 - **Split:** words from the train split, sentences from the dev split, with 500 held out for validation.
-- **Helpers:** a letter model and word counts correct Gemma's words.
+- **Helpers (Full):** a letter model and word counts correct Gemma's words.
 
 **Hyperparameters**
 
-| | LoRA | Full |
+| | LoRA (final) | Full |
 |---|---|---|
 | Method | LoRA: rank 32, alpha 64, dropout 0.1 | Full fine-tuning, token embeddings frozen |
 | Trainable parameters | 26 million | 698 million |
@@ -116,7 +129,7 @@ Full's 2,399,748 training rows:
 
 ## Chat text scenario
 
-| Roman → Hindi, WER ↓ | LoRA | Full alone | Full + helpers (final) |
+| Roman → Hindi, WER ↓ | LoRA (final) | Full alone | Full + helpers |
 |---|---|---|---|
 | 30 messages as typed: `kl mil rhe h kya bro, 5 bje?` | 16.8 | **10.4** | 14.4 |
 | Fully right | 8 | **12** | 11 |
@@ -124,21 +137,22 @@ Full's 2,399,748 training rows:
 | 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
 | Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
 
-- Better than LoRA, but still optimal, could be better
+- LoRA reads many short forms, and Full does better, but neither is optimal yet
 -  The original dataset lacked this kind of text, so we had to augment the existing data
-- **Helpers:** made results worse, because they don't know slang and sometimes change a right answer
+- **Helpers:** made Full's results worse, because they don't know slang and sometimes change a right answer
 
-| Where it breaks | Example | What we would do | What we would need |
+| Where it breaks | Example (from Full) | What we would do | What we would need |
 |---|---|---|---|
 | Abbreviations | `500 rs` → 500 रूस, not रुपये | Add them to the spelling rules | A list with their full words |
 | English words and names | `exam` → एकं, not एग्जाम | Add them to the training words | Pairs with their usual Hindi spelling |
 | Two readings | `kha h tu?` → कहा है तू, not कहाँ | Train on more short messages | Real conversations |
 | Slang that the helpers change | `mt kr yr` → मत कर या, not यार | Trust the helpers less on short words | Real chat messages for tuning |
 
-Every answer: [final system](results/hinglishify-gemma-3-1b-full/chat/roman_to_hindi.md), [without helpers](results/hinglishify-gemma-3-1b-full/chat-without-helpers/roman_to_hindi.md), [slang](results/hinglishify-gemma-3-1b-full/slang/roman_to_hindi.md).
+Scores: [LoRA (final)](results/hinglishify-gemma-3-1b-lora/report.md). Every answer of Full: [with helpers](results/hinglishify-gemma-3-1b-full/chat/roman_to_hindi.md), [without helpers](results/hinglishify-gemma-3-1b-full/chat-without-helpers/roman_to_hindi.md), [slang](results/hinglishify-gemma-3-1b-full/slang/roman_to_hindi.md).
 
 ## Common errors and limitations
 
+Counted on Full + helpers' validation answers. LoRA makes more errors, mostly on new words too.
 
 | Error | Examples |
 |---|---|
@@ -184,7 +198,7 @@ hinglishify/
 │   └── optimisation_test.ipynb   16-bit, 8-bit and 4-bit versions
 ├── huggingface/
 │   ├── model_card.md             Full's page
-│   ├── model_card_lora.md        LoRA's page
+│   ├── model_card_lora.md        LoRA's page (final model)
 │   ├── publish.py                Uploads the model and the demo
 │   └── space/                    Demo app
 ├── results/

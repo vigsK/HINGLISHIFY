@@ -1,7 +1,8 @@
-"""Use Hinglishify-Gemma-3-1B-Full with its helpers on any text. Hindi letters go to Roman, everything else goes to Hindi.
+"""Use the final model, Hinglishify-Gemma-3-1B-LoRA, on any text. Hindi letters go to Roman, everything else goes to Hindi.
 
-python transliterate.py "yr koi jugaad kr de" "नमस्ते दोस्त"                          (downloads the published model)
-python transliterate.py "yr koi jugaad kr de" --model google/gemma-3-1b-it --adapter outputs/lora/best --counts data/hi/word_counts.json     (the LoRA model)
+python transliterate.py "yr koi jugaad kr de" "नमस्ते दोस्त"                          (downloads the final model)
+python transliterate.py "yr koi jugaad kr de" --model vigsK/hinglishify-gemma-3-1b-full                 (the Full model and its helpers)
+python transliterate.py "yr koi jugaad kr de" --model google/gemma-3-1b-it --adapter outputs/lora/best --counts data/hi/word_counts.json     (your own LoRA training)
 """
 import argparse
 import os
@@ -11,7 +12,8 @@ from translit.generate import generate, load_model
 from translit.normalize import clean_native, clean_roman, first_line
 from translit.rerank import BEAMS, FINAL_WEIGHT, load_counts, pick
 
-FINAL = "vigsK/hinglishify-gemma-3-1b-full"
+FINAL = "vigsK/hinglishify-gemma-3-1b-lora"
+FULL = "vigsK/hinglishify-gemma-3-1b-full"
 
 
 def direction_of(text):
@@ -45,12 +47,14 @@ class Transliterator:
 
 
 def load_final(name=FINAL):
-    """Hinglishify-Gemma-3-1B-Full and its helpers, from a folder or from Hugging Face."""
-    from translit.combine import Combiner
+    """A published model and what helps it, from a folder or from Hugging Face. Only Full's files include the helpers."""
     if not os.path.isdir(name):
         from huggingface_hub import snapshot_download
         name = snapshot_download(name)
-    return Transliterator(name, helpers=Combiner(name))
+    if os.path.exists(os.path.join(name, "spellings.json")):
+        from translit.combine import Combiner
+        return Transliterator(name, helpers=Combiner(name))
+    return Transliterator(name, counts=load_counts("data", "hi", os.path.join(name, "word_counts.json")))
 
 
 def main(argv=None):

@@ -23,7 +23,7 @@ One small model that writes Hindi in Roman letters and Roman letters in Hindi. I
 | `yr koi jugaad kr de, kl tk chahiye` | यार कोई जुगाड़ कर दे, कल तक चाहिए |
 | मुझे कुछ समझ नहीं आ रहा | `mujhe kuch samajh nahi aa raha` |
 
-This is the final model of the HINGLISHIFY project (run G in its experiment log): `google/gemma-3-1b-it`, fully fine-tuned on 2.4 million rows made from the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina). It is a complete model, so you do not need the original Gemma. The **final system** is this model with two small helpers, a letter model and word counts, whose files are also here.
+This is the extended version of the HINGLISHIFY project (run G in its experiment log). The final model is [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora), which is small enough to train on one free GPU. This one scores higher, but it was trained on an A100: `google/gemma-3-1b-it`, fully fine-tuned on 2.4 million rows made from the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina). It is a complete model, so you do not need the original Gemma. The **full system** is this model with two small helpers, a letter model and word counts, whose files are also here.
 
 - **Try it:** [demo](https://huggingface.co/spaces/kv590/hinglishify)
 - **Code, training and evaluation:** [GitHub](https://github.com/vigsK/hinglishify)
@@ -49,14 +49,14 @@ print(ask("Hindi to Roman: नमस्ते दोस्त"))
 
 - Type Roman text in lower case, because training did.
 - Keep `eager` attention. The default attention gave wrong answers for some batches on a Kaggle T4.
-- This short example is the model alone. For the final system, use `python transliterate.py "yr koi jugaad kr de"` from the GitHub code. It downloads this page and uses the helpers' three files: `spellings.json`, `word_counts.json` and `word_groups.npz`.
+- This short example is the model alone. For the full system, use `python transliterate.py "yr koi jugaad kr de" --model vigsK/hinglishify-gemma-3-1b-full` from the GitHub code. It downloads this page and uses the helpers' three files: `spellings.json`, `word_counts.json` and `word_groups.npz`.
 - For chat with many short forms, the model alone was better (see below).
 
 ## Results
 
 Dakshina's Hindi test set, all 16,942 questions. Capitals and punctuation are ignored, and any romanization that Dakshina lists for a word counts as correct.
 
-| | Metric (%) | Original Gemma, 5 examples | Run C (before) | This model alone | **With helpers (final)** |
+| | Metric (%) | Original Gemma, 5 examples | Run C (before) | This model alone | **With helpers** |
 |---|---|---|---|---|---|
 | Roman → Hindi words | Exact match ↑ | 11.7 | 50.1 | 46.1 | **65.8** |
 | | Character error rate ↓ | 47.9 | 18.2 | 15.8 | **9.8** |
@@ -67,8 +67,8 @@ Dakshina's Hindi test set, all 16,942 questions. Capitals and punctuation are ig
 | Hindi → Roman sentences | Word error rate ↓ | 77.8 | 27.8 | **24.2** | **24.2** |
 | | Character error rate ↓ | 56.4 | 8.3 | 6.5 | **6.2** |
 
-- [Run C](https://huggingface.co/vigsK/hinglishify-gemma-3-1b) was the final model before. Its scores include word counts for single Roman words.
-- The final system was chosen on validation, and this model was scored on the test set once. The test scores of earlier runs were known when it was designed, but no test data was used for training or for any setting.
+- [Run C](https://huggingface.co/vigsK/hinglishify-gemma-3-1b) is an earlier run. Its scores include word counts for single Roman words.
+- This system was chosen on validation, and this model was scored on the test set once. The test scores of earlier runs were known when it was designed, but no test data was used for training or for any setting.
 - The helpers' word list comes from Wikipedia text and knows almost all of the test's Hindi words, though not their Roman spellings.
 
 | Chat messages, word error rate ↓ | Run C | This model alone | With helpers |

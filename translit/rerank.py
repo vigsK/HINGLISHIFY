@@ -15,7 +15,7 @@ from .normalize import score_view
 from .pairs import is_hindi
 
 BEAMS = 4                # answers per word
-FINAL_WEIGHT = 0.55      # chosen on the tuning words, with an earlier LoRA run
+FINAL_WEIGHT = 0.5       # chosen on the tuning words with the final LoRA model, and used for its scores
 TUNING_WORDS = 1000
 WEIGHTS = [w / 20 for w in range(20, -1, -1)]       # 1.0 (model only) down to 0.0 (frequency only)
 clean = lambda s: score_view(s, "native", "main")

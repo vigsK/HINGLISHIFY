@@ -24,7 +24,8 @@ MODEL_SHA256 = "57f608bdfe085ced44fddf71365aad55ff6fb28544abc559aba384e3840458f8
 COUNTS = "bc577fa6321ec84e9f6f9637fabeb59061f754d4"             # the word counts that were scored with it
 TERMS = "https://gemma.ai/resources/terms/"
 NOTICE = "Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms\n"
-OLDER = ["vigsK/hinglishify-gemma-3-1b", "vigsK/hinglishify-gemma-3-1b-chat", "vigsK/hinglishify-gemma-3-1b-lora"]     # the earlier models
+OLDER = ["vigsK/hinglishify-gemma-3-1b", "vigsK/hinglishify-gemma-3-1b-chat"]     # the earlier models
+FINAL = "vigsK/hinglishify-gemma-3-1b-lora"
 REPOS = {"model": "vigsK/hinglishify-gemma-3-1b-full", "space": "kv590/hinglishify"}
 
 
@@ -96,7 +97,7 @@ def wait_for_demo(api, repo, minutes=25):
 
 def with_note(card):
     """An older model's page, with a line under its title that links to the final model."""
-    note = f"> **The final model is now [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/{REPOS['model']}).** This page is about an earlier run.\n\n"
+    note = f"> **The final model is now [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/{FINAL}).** This page is about an earlier run.\n\n"
     title = card.index("\n# ") + 1
     after = card.index("\n", title) + 2
     return card if note in card else card[:after] + note + card[after:]
@@ -121,7 +122,7 @@ def upload(kind, out, public):
     from huggingface_hub import model_info
     assert not model_info(REPOS["model"], token=False).private, "make the model public first: the demo downloads it"
     old = snapshot_download(repo, repo_type="space", revision=api.space_info(repo).sha, local_dir=ROOT / "outputs/hf-space-before")
-    api.upload_folder(repo_id=repo, repo_type="space", folder_path=str(out), commit_message="Add a chart comparing single-word scores with other models")
+    api.upload_folder(repo_id=repo, repo_type="space", folder_path=str(out), commit_message="Update the demo")
     state = wait_for_demo(api, repo)
     if state.endswith("ERROR"):
         api.upload_folder(repo_id=repo, repo_type="space", folder_path=str(old), ignore_patterns=".cache/**", commit_message="Go back to the version before")

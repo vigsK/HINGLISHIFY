@@ -17,7 +17,7 @@ tags:
 
 **Roman ↔ Hindi transliteration**, trained with more everyday sentences and shortened spellings such as `kl mil rhe h`. It changes the letters, not the language: it does not translate.
 
-This is the LoRA model of the HINGLISHIFY project (run F in its experiment log). The final model is [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full), which trains all layers on much more data and scores better.
+This is the **final model** of the HINGLISHIFY project (run F in its experiment log). LoRA is small enough to train on one free GPU, which is why it was chosen. The extended version, [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full), trains all layers on much more data on an A100 and scores higher.
 
 This page was called `hinglishify-gemma-3-1b-chat-v2` before.
 
@@ -60,7 +60,7 @@ LoRA (rank 32) on the original Gemma, 3 passes. The best step (4,347) was chosen
 
 Capitals and punctuation are ignored.
 
-| | Run C (earlier) | Run E (earlier) | **This model** | Full model |
+| | Run C (earlier) | Run E (earlier) | **This model (final)** | Full model |
 |---|---|---|---|---|
 | 30 chat messages as typed, word error rate ↓ | 33.7 | 21.8 | 16.8 | 10.4 |
 | The same messages, clean spelling, word error rate ↓ | 9.4 | 9.9 | 10.4 | 5.4 |
@@ -72,7 +72,7 @@ Capitals and punctuation are ignored.
 | Test: Hindi → Roman words, exact match ↑ | 63.7 | 65.9 | 63.2 | 71.6 |
 
 - All four use word counts for single Roman words, and none uses the helpers.
-- The test scores were made after run C was chosen as the final model at the time, for comparison only.
+- This model was made the final one after the test scores of all four were known, because of the GPU it needs, not because of the scores. No test data was used for training or for any setting.
 - Rules like the ones used in training made the shortened validation sentences, so those scores are a little flattering.
 
 ## Limits

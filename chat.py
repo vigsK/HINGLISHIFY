@@ -1,7 +1,8 @@
 """Test a model on chat messages, in both directions.
 
-python chat.py predict --out results/hinglishify-gemma-3-1b-full/chat      (Hinglishify-Gemma-3-1B-Full with its helpers)
-python chat.py predict --adapter outputs/lora/best --out outputs/chat-lora         (Hinglishify-Gemma-3-1B-LoRA)
+python chat.py predict --out outputs/chat-lora      (the final model, Hinglishify-Gemma-3-1B-LoRA)
+python chat.py predict --model vigsK/hinglishify-gemma-3-1b-full --out results/hinglishify-gemma-3-1b-full/chat      (Full with its helpers)
+python chat.py predict --adapter outputs/lora/best --out outputs/chat-lora         (your own LoRA training)
 python chat.py report --out results/hinglishify-gemma-3-1b-full/chat       (scores the saved answers, needs no GPU)
 
 Roman to Hindi: each message is tried as typed ("kl mil rhe h") and with clean spelling ("kal mil rahe hain").
@@ -159,7 +160,7 @@ def main(argv=None):
     p.add_argument("--messages", default="chat_messages")
     p.add_argument("--model", help="default: the published final model, or the original Gemma if there is an adapter")
     p.add_argument("--adapter", help="LoRA weights, such as Hinglishify-Gemma-3-1B-LoRA's. Scored without helpers")
-    p.add_argument("--out", default="results/hinglishify-gemma-3-1b-full/chat")
+    p.add_argument("--out", default="results/hinglishify-gemma-3-1b-lora/chat")
     p.add_argument("--limit", type=int, help="only the first few messages, for a quick check")
     a = p.parse_args(argv)
     out = Path(a.out)
