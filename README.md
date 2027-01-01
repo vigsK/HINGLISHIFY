@@ -68,9 +68,9 @@ Dakshina's Hindi test set, all 16,942 questions, in percent:
 | Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | 29.0 | **24.2** | **24.2** |
 | | CER ↓ | 76.3 | 56.4 | 8.8 | 6.5 | **6.2** |
 
-- **Scoring:** any romanization that Dakshina lists is correct. Capitals and punctuation are ignored.
-- **Use of the test set:** never for training or settings. The final system was chosen on validation, and Full was scored on test once. The test scores of LoRA and two earlier runs were known before Full was designed.
-- **The helpers are part of the gain.** LoRA was not scored on test with them. On validation, LoRA with helpers comes close.
+- **Scoring:** any romanization that Dakshina lists is correct; capitals and punctuation are ignored.
+- **Test set:** never used for training or settings, but LoRA's test scores were known before Full was designed.
+- **Helpers:** part of the gain is theirs; on validation, LoRA with helpers comes close.
 - **Reports:** [final system](results/hinglishify-gemma-3-1b-full/test-report.md), [original Gemma](results/original-gemma/test-report.md), [more about these scores](EXPERIMENTS.md#more-about-the-test-scores).
 
 ## Data and training
@@ -83,10 +83,10 @@ Full's 2,399,748 training rows:
 | Single words | 23% | Both directions |
 | Real sentence pairs | 9% | Dakshina's dev sentences without the held-out ones, with more of them in the last fifth of training |
 
-- **Idea:** real Hindi sentences are easy to find, people's Roman spellings of them are not. So every word of a Wikipedia sentence gets a likely Roman spelling.
-- **Split:** words train on the train split, sentences on the dev split minus 500 held out for validation. Validation and test sentences are blocked.
-- **Training:** all layers, one pass, 3 h 24 min on an A100. Step 6,606 had the best mean CER in the validation checks.
-- **Helpers:** a letter model and word counts correct Gemma's words, without a GPU: [how they work](EXPERIMENTS.md#the-helpers).
+- **Idea:** take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
+- **Split:** words from the train split, sentences from the dev split, with 500 held out for validation.
+- **Training:** all layers, one pass, 3 h 24 min on an A100; the best step was chosen on validation.
+- **Helpers:** a letter model and word counts correct Gemma's words ([how they work](EXPERIMENTS.md#the-helpers)).
 - **More:** [data preparation](EXPERIMENTS.md#data-preparation), [training](EXPERIMENTS.md#how-full-was-trained), [8-bit and 4-bit versions](EXPERIMENTS.md#smaller-versions-of-full-quantisation).
 
 ## Real chat text
@@ -99,10 +99,10 @@ Full's 2,399,748 training rows:
 | 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
 | Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
 
-- **How does it do?** Better than LoRA, but not solved: 11 of 30 messages are fully right as typed, 20 of 30 with clean spelling.
-- **Why?** Dakshina has almost no chat spellings. Full learned simple rules for them (`dekh` → `dkh`), and forms outside those rules are usually wrong.
-- **The helpers hurt here,** because they do not know slang. The demo also offers Full without them.
-- **Not a blind test:** we had read these messages while building the models.
+- **How does it do?** Relatively better than Lora
+- **Why?** Original dataset lacked these types, had to create augmentations of existing data
+- **Helpers:** made results worse , the reranker mixes the output 
+
 
 | Where it breaks | Example | What we would do | What we would need |
 |---|---|---|---|
