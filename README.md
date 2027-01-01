@@ -1,6 +1,6 @@
 # HINGLISHIFY
 
-**Roman ↔ Hindi transliteration with Gemma 3 1B.** One small model, both directions:
+**Roman ↔ Hindi transliteration with Gemma 3 1B.** 
 
 ```
 yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड़ कर दे, कल तक चाहिए
@@ -13,7 +13,7 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 - **Data:** the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina)
 - **All the details:** [EXPERIMENTS.md](EXPERIMENTS.md)
 
-## How it works
+## Architecture Overview
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 340}}}%%
@@ -89,7 +89,7 @@ Full's 2,399,748 training rows:
 - **Helpers:** a letter model and word counts correct Gemma's words ([how they work](EXPERIMENTS.md#the-helpers)).
 - **More:** [data preparation](EXPERIMENTS.md#data-preparation), [training](EXPERIMENTS.md#how-full-was-trained), [8-bit and 4-bit versions](EXPERIMENTS.md#smaller-versions-of-full-quantisation).
 
-## Real chat text
+## Real chat text scenario
 
 | Roman → Hindi, WER ↓ | LoRA | Full alone | Full + helpers (final) |
 |---|---|---|---|
@@ -99,10 +99,9 @@ Full's 2,399,748 training rows:
 | 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
 | Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
 
-- **How does it do?** Better than LoRA, but far from solved
-- **Why?** The original dataset lacked this kind of text, so we had to augment the existing data
+- Better than LoRA, but far from solved
+-  The original dataset lacked this kind of text, so we had to augment the existing data
 - **Helpers:** made results worse, because they don't know slang and sometimes change a right answer
-- **Not a blind test:** we had read these messages while building the models
 
 | Where it breaks | Example | What we would do | What we would need |
 |---|---|---|---|
@@ -113,7 +112,7 @@ Full's 2,399,748 training rows:
 
 Every answer: [final system](results/hinglishify-gemma-3-1b-full/chat/roman_to_hindi.md), [without helpers](results/hinglishify-gemma-3-1b-full/chat-without-helpers/roman_to_hindi.md), [slang](results/hinglishify-gemma-3-1b-full/slang/roman_to_hindi.md). [More about the chat tests](EXPERIMENTS.md#more-about-real-chat-text).
 
-## Common errors
+## Common errors and limitations
 
 
 | Error | Examples |

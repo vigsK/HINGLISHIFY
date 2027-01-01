@@ -360,7 +360,7 @@ Transliteration works letter by letter, but Gemma reads word pieces:
 | `nhi` | n + hi |
 
 - घूमती and घुमती differ by one vowel sign, yet share no piece. The model must learn each piece's spelling, which is hard for new words.
-- This fits our [main errors](README.md#common-errors): new words and wrong vowel signs. The letter model fixes part of it today.
+- This fits our [main errors](README.md#common-errors-and-limitations): new words and wrong vowel signs. The letter model fixes part of it today.
 - [ByT5](https://arxiv.org/abs/2105.13626) reads raw bytes, so those two words differ only in that one sign.
 
 ByT5's paper tested this on Dakshina (single words, Roman to native script, average of 12 languages, dev set):
