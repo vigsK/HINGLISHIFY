@@ -99,10 +99,10 @@ Full's 2,399,748 training rows:
 | 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
 | Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
 
-- **How does it do?** Relatively better than Lora
-- **Why?** Original dataset lacked these types, had to create augmentations of existing data
-- **Helpers:** made results worse , the reranker mixes the output 
-
+- **How does it do?** Better than LoRA, but far from solved
+- **Why?** The original dataset lacked this kind of text, so we had to augment the existing data
+- **Helpers:** made results worse, because they don't know slang and sometimes change a right answer
+- **Not a blind test:** we had read these messages while building the models
 
 | Where it breaks | Example | What we would do | What we would need |
 |---|---|---|---|
