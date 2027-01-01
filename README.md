@@ -129,11 +129,14 @@ The final system's wrong single words in validation: 184 of 500 from Roman, 125 
 
 Some "errors" are fair: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
 
-## Next steps
+## Future steps
 
 1. Close the chat gaps above, starting with abbreviations, English words and names.
 2. Tune the helpers on real messages, separate from validation.
-3. Try ByT5-Small, which reads bytes instead of word pieces: [why it could do better](EXPERIMENTS.md#why-a-byte-level-model-could-do-better).
+3. Post-training, on chat messages and whole sentences ([plan and first try](EXPERIMENTS.md#post-training-dpo-and-rl)):
+   - **DPO:** learn from pairs of a right answer and the model's own wrong one. A first try on single words gave no clear gain.
+   - **RL (such as GRPO):** reward answers by how few characters are wrong, so the model trains on the score we report.
+4. Try ByT5-Small, which reads bytes instead of word pieces: [why it could do better](EXPERIMENTS.md#why-a-byte-level-model-could-do-better).
 
 **What is missing:** only Hindi is trained, and the chat messages are few and not collected from real chats.
 
@@ -171,7 +174,7 @@ python chat.py report --out results/hinglishify-gemma-3-1b-full/chat
 
 ## What AI wrote
 
-I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle and Colab (Claude started Full's training on a rented A100 after I approved it), and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
+I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle and Colab (Claude started Full's training), and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
 
 ## Data and licences
 

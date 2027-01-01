@@ -332,6 +332,22 @@ The model gives 4 answers, and Hindi Wikipedia word counts help to choose: `ghum
 - **Name:** n-best reranking with linear interpolation, as in IndicXlit.
 - **Validation flatters it:** all 500 correct answers are in the counts. Names and slang in real chat often are not.
 
+## Post-training: DPO and RL
+
+**DPO, tried once.** Full gave its top 4 answers for Dakshina's training words. Where a wrong answer came before the right one, or close behind it, the two made a pair. A small LoRA then learned to prefer the right one. On Roman → Hindi words it gave no clear gain over Full, so the final model does not use it. The test set was not used.
+
+**What we would try next**
+
+| | DPO | RL (such as GRPO) |
+|---|---|---|
+| Learns from | Pairs: right answer, and the model's own wrong one | Several answers per question, each with a reward |
+| Signal | Which of the two is better | 1 − CER against the closest accepted answer, plus a bonus for an exact match |
+| Where | Chat messages and whole sentences, not single words again | The same |
+| Needs | Real chat messages with correct Hindi | The same, and more GPU time, because the model writes answers during training |
+| Risk | Forgetting answers that were right | Finding a way to a high reward without better answers, so sentences and clean text must be checked too |
+
+Single words leave little to gain this way: the helpers already correct many of them. Chat text is where the system is weakest.
+
 ## Why a byte-level model could do better
 
 Transliteration works letter by letter, but Gemma reads word pieces:
