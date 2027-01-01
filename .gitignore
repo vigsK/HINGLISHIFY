@@ -22,6 +22,7 @@ pytest.ini
 docs/
 archive/
 PLAN.md
+EXPERIMENTS.md
 *.pdf
 *.xlsx
 .markdown-collab/
