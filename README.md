@@ -147,48 +147,7 @@ Some "errors" are fair: `orlando` → ऑरलैंडो, where Dakshina has 
    - **RL (such as GRPO):** reward answers by how few characters are wrong, so the model trains on the score we report.
 4. Try ByT5-Small, which reads bytes instead of word pieces.
 
-**What is missing:** only Hindi is trained, and the chat messages are few and not from real chats.
-
-## Run it
-
-```bash
-pip install -r requirements.txt
-python transliterate.py "yr koi jugaad kr de" "नमस्ते दोस्त"      # about 2 GB, downloaded once
-```
-
-Rescore the saved answers, without a GPU. The first command reads a 2 GB archive and keeps only the Hindi part:
-
-```bash
-mkdir -p data && curl -L https://storage.googleapis.com/gresearch/dakshina/dakshina_dataset_v1.0.tar | tar -xf - -C data --strip-components=1 dakshina_dataset_v1.0/hi
-python evaluate.py report --out results/hinglishify-gemma-3-1b-full --compare full-helpers full-final      # validation
-python chat.py report --out results/hinglishify-gemma-3-1b-full/chat
-```
-
-<details>
-<summary><b>Train the models again</b></summary>
-
-Train Full again. You need access to [Gemma](https://huggingface.co/google/gemma-3-1b-it) on Hugging Face, `HF_TOKEN` set, and about 30 GB of GPU memory:
-
-```bash
-python prepare_g.py letters                                 # Roman spellings from the letter model
-python prepare_g.py table                                   # people's spellings first, then a mix of the two
-python prepare_g.py shards                                  # 2.4 million rows, as tokens
-python train_g.py --shards outputs/g-data --out outputs/full --lr 1e-4
-python evaluate.py predict --name full --model outputs/full/best
-python evaluate.py candidates --name full --model outputs/full/best
-python apply_helpers.py --name full
-```
-
-The `table` step also needs LoRA's spellings (`gemma.tsv`). The script that collected them is not in this repository.
-
-Train LoRA again. Its generated pairs are already in `data/hi/generated/pairs.tsv`:
-
-```bash
-python -m translit.everyday                                 # everyday sentences from Wikipedia
-python train.py --out outputs/lora
-```
-
-</details>
+**What is missing:** only Hindi is trained, the chat messages are few and not from real chats, and the script that collected LoRA's spellings for Full's training data is not included.
 
 ## Project structure
 
