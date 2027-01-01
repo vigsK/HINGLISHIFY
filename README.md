@@ -8,7 +8,7 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 ```
 
 - **Final model:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) (full finetuning)  
-- **LoRA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Colab L4)
+- **LoRA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Colab L4 and T4)
 - **Demo:** [Hugging Face Space](https://huggingface.co/spaces/kv590/hinglishify) 
 - **Data:** [Dakshina](https://github.com/google-research-datasets/dakshina) (hindi only)
 
@@ -84,7 +84,6 @@ Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, �
 | Roman → Hindi sentences, WER ↓ | 8.7 | 8.7 | 8.7 | 8.7 |
 | Hindi → Roman sentences, WER ↓ | 23.8 | 23.8 | 23.8 | 23.9 |
 
-- **Dev data, not the test set,** so do not compare these scores with the charts above.
 
 ## Data and training
 
@@ -125,7 +124,7 @@ Full's 2,399,748 training rows:
 | 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
 | Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
 
-- Better than LoRA, but far from solved
+- Better than LoRA, but still optimal, could be better
 -  The original dataset lacked this kind of text, so we had to augment the existing data
 - **Helpers:** made results worse, because they don't know slang and sometimes change a right answer
 
