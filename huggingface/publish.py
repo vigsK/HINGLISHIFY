@@ -1,14 +1,16 @@
-"""Build the public model and the demo Space. Nothing is uploaded without --upload.
+"""Build the public page of the final model (run G with its helpers) and the demo. Nothing is uploaded without --upload.
 
-python huggingface/publish.py model                 (needs HF_TOKEN, about 5 GB of disk and 10 GB of memory)
-python huggingface/publish.py space
-python huggingface/publish.py model --upload        (creates a private repo; add --public when it is ready)
+python huggingface/publish.py model                 (needs HF_TOKEN, Dakshina from get_data.py and a GPU, or 10 GB of memory)
+python huggingface/publish.py space                 (needs nothing)
+python huggingface/publish.py model --upload        (a private page; add --public when it is ready)
+python huggingface/publish.py space --upload --public       (changes the live demo; if it does not start, the old one is put back)
 """
 import argparse
 import hashlib
 import json
 import shutil
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -16,31 +18,32 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
-BASE = "google/gemma-3-1b-it"
 CKPT = "vigsK/gemma-3-1b-hindi-translit-checkpoints"            # private: the exact files that were scored
-ADAPTER = "0b874805d82aaea3c667f9f5916f98a4405970bb"
-COUNTS = "6a48a27a0764bde84ca524a2e41b12fb322b92ba"
-ADAPTER_SHA256 = "9a1bcc22a83fb0e79ed8aeddb362e6665e97db5bb3f6c9f150dfb8a9d38910d9"
+MODEL = "c671566ee61edb244bcd28e583d66870d624fe05"              # run G, step 6,606
+MODEL_SHA256 = "57f608bdfe085ced44fddf71365aad55ff6fb28544abc559aba384e3840458f8"
+COUNTS = "bc577fa6321ec84e9f6f9637fabeb59061f754d4"             # the word counts that were scored with it
 TERMS = "https://gemma.ai/resources/terms/"
 NOTICE = "Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms\n"
-REPOS = {"model": "vigsK/hinglishify-gemma-3-1b", "space": "vigsK/hinglishify"}
+OLDER = ["vigsK/hinglishify-gemma-3-1b", "vigsK/hinglishify-gemma-3-1b-chat", "vigsK/hinglishify-gemma-3-1b-chat-v2"]     # runs C, E and F
+REPOS = {"model": "vigsK/hinglishify-gemma-3-1b-full", "space": "kv590/hinglishify"}
 
 
-def download_final():
-    """The adapter that was scored, checked by its fingerprint, and its word counts."""
-    from huggingface_hub import hf_hub_download
-    adapter = Path(hf_hub_download(CKPT, "C/best/adapter_model.safetensors", revision=ADAPTER))
-    hf_hub_download(CKPT, "C/best/adapter_config.json", revision=ADAPTER)
-    assert hashlib.sha256(adapter.read_bytes()).hexdigest() == ADAPTER_SHA256, "this is not the final model"
-    return adapter.parent, Path(hf_hub_download(CKPT, "rerank/word_counts.json", revision=COUNTS))
-
-
-def merge(base, adapter, out):
-    """The adapter added into Gemma, in the same 32-bit numbers that were scored."""
-    from translit.generate import load_model
-    model, tok = load_model(base, str(adapter))
-    model.save_pretrained(out)
-    tok.save_pretrained(out)
+def download_final(out):
+    """Run G's files, checked by their fingerprint, and the three files of the helpers."""
+    from huggingface_hub import snapshot_download
+    from translit.combine import FILES, make_files
+    best = Path(snapshot_download(CKPT, revision=MODEL, allow_patterns="G/best/*"), "G/best")
+    with open(best / "model.safetensors", "rb") as f:
+        assert hashlib.file_digest(f, "sha256").hexdigest() == MODEL_SHA256, "this is not run G's best model"
+    for file in best.iterdir():
+        if file.name != "state.json":                   # only used to continue a training
+            shutil.copy(file, out)
+    saved, data = Path(snapshot_download(CKPT, revision=COUNTS, allow_patterns=["G/lm/word_groups.npz", "rerank/word_counts.json"])), ROOT / "data/hi"
+    shutil.copy(saved / "G/lm/word_groups.npz", data)
+    shutil.copy(saved / "rerank/word_counts.json", data)
+    make_files(ROOT / "data", "hi")                     # only the people's spellings are still missing
+    for name in FILES:
+        shutil.copy(data / name, out)
 
 
 def read_terms():
@@ -52,28 +55,22 @@ def read_terms():
 
 
 def check(out):
-    """The saved model must give the answers that were scored on the chat messages."""
-    from chat import load_messages, hindi_view
-    from transliterate import Transliterator
+    """The built model must give the saved answers to the chat messages."""
+    from chat import hindi_view, load_messages
+    from transliterate import load_final
     rows = load_messages(ROOT / "chat_messages/roman_to_hindi.csv", "hindi", hindi_view)
-    lines = (ROOT / "results/chat/roman_to_hindi.jsonl").read_text(encoding="utf-8").splitlines()
-    saved = {x["id"]: x["raw"].strip() for x in map(json.loads, lines)}
-    model = Transliterator(str(out), counts=json.loads((out / "word_counts.json").read_text(encoding="utf-8")))
-    same = 0
-    for r in rows:
-        got = model(r["clean"])
-        same += got == saved[f"{r['id']}-clean"]
-    print(f"same answer as the scored model: {same} of {len(rows)} messages (a GPU and a CPU can differ on one or two)")
-    print("ghumti →", model("ghumti"), "(should be घूमती)")
-    return same
+    lines = (ROOT / "results/run-g/chat/roman_to_hindi.jsonl").read_text(encoding="utf-8").splitlines()
+    saved, model = {x["id"]: x["raw"] for x in map(json.loads, lines)}, load_final(str(out))
+    same = sum(model(r[version]) == saved[f"{r['id']}-{version}"] for r in rows for version in ("typed", "clean"))
+    print(f"same answer as saved: {same} of {2 * len(rows)} (two kinds of GPU can differ on a few)", flush=True)
+    return same / (2 * len(rows))
 
 
 def build_model(out):
-    terms, (adapter, counts) = read_terms(), download_final()
-    merge(BASE, adapter, out)
-    shutil.copy(counts, out / "word_counts.json")
-    if check(out) < 28:
-        raise SystemExit("the saved model does not match the scored one, so do not upload it")
+    terms = read_terms()
+    download_final(out)
+    if check(out) < 0.9:
+        raise SystemExit("the built model does not match the saved answers, so do not upload it")
     (out / "NOTICE").write_text(NOTICE, encoding="utf-8")
     (out / "GEMMA_TERMS.html").write_bytes(terms)       # written last: it marks a finished build
 
@@ -85,22 +82,59 @@ def build_space(out):
     shutil.copytree(ROOT / "translit", out / "translit", ignore=shutil.ignore_patterns("__pycache__"))
 
 
+def wait_for_demo(api, repo, minutes=25):
+    """Wait until the demo runs the newest upload. Returns its last state."""
+    newest = api.space_info(repo).sha
+    for _ in range(minutes * 4):
+        time.sleep(15)
+        now = api.get_space_runtime(repo)
+        if now.stage.endswith("ERROR") or (now.stage == "RUNNING" and now.raw.get("sha", newest) == newest):
+            break
+    print("demo:", now.stage, flush=True)
+    return now.stage
+
+
+def with_note(card):
+    """An older model's page, with a line under its title that links to the final model."""
+    note = f"> **The final model is now [run G](https://huggingface.co/{REPOS['model']}).** This page is about an earlier run.\n\n"
+    title = card.index("\n# ") + 1
+    after = card.index("\n", title) + 2
+    return card if note in card else card[:after] + note + card[after:]
+
+
 def upload(kind, out, public):
-    from huggingface_hub import HfApi
+    from huggingface_hub import HfApi, snapshot_download
     api, repo = HfApi(), REPOS[kind]
-    extra = {"space_sdk": "gradio", "space_hardware": "zero-a10g"} if kind == "space" else {}
-    api.create_repo(repo, repo_type=kind, private=True, exist_ok=True, **extra)
-    api.upload_folder(repo_id=repo, repo_type=kind, folder_path=str(out))
-    if public:
-        api.update_repo_settings(repo, repo_type=kind, private=False)
-    print("uploaded", repo, "(public)" if public else "(private unless it was already public)")
+    if kind == "model":
+        api.create_repo(repo, private=True, exist_ok=True)
+        api.upload_folder(repo_id=repo, folder_path=str(out))
+        if public:
+            api.update_repo_settings(repo, private=False)
+            for name in OLDER:
+                card = Path(api.hf_hub_download(name, "README.md")).read_text(encoding="utf-8")
+                if with_note(card) != card:
+                    api.upload_file(repo_id=name, path_in_repo="README.md", path_or_fileobj=with_note(card).encode(), commit_message="Link to the final model")
+        print("uploaded", repo, "(public)" if public else "(private unless it was already public)")
+        return
+    if not public:
+        raise SystemExit("the demo is live, so changing it needs --public too")
+    from huggingface_hub import model_info
+    assert not model_info(REPOS["model"], token=False).private, "make the model public first: the demo downloads it"
+    old = snapshot_download(repo, repo_type="space", revision=api.space_info(repo).sha, local_dir=ROOT / "outputs/hf-space-before")
+    api.upload_folder(repo_id=repo, repo_type="space", folder_path=str(out), commit_message="Offer runs F and G, with a switch for the helpers")
+    state = wait_for_demo(api, repo)
+    if state.endswith("ERROR"):
+        api.upload_folder(repo_id=repo, repo_type="space", folder_path=str(old), ignore_patterns=".cache/**", commit_message="Go back to the version before")
+        wait_for_demo(api, repo)
+        raise SystemExit("the new demo did not start, so the old version is back. See the Space's logs")
+    print("the new demo is live:" if state == "RUNNING" else "the new demo is still starting, look again in a few minutes:", repo)
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("kind", choices=["model", "space"])
     p.add_argument("--upload", action="store_true")
-    p.add_argument("--public", action="store_true", help="with --upload: let everyone open it")
+    p.add_argument("--public", action="store_true", help="with --upload: let everyone see it")
     a = p.parse_args(argv)
     out = ROOT / "outputs" / f"hf-{a.kind}"
     if a.kind == "space" or not (out / "GEMMA_TERMS.html").exists():        # a finished model is not built twice

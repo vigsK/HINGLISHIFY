@@ -1,7 +1,8 @@
-"""Test the final model on chat messages, in both directions.
+"""Test a model on chat messages, in both directions.
 
-python chat.py predict --adapter outputs/C/best
-python chat.py report                               (scores the saved answers, needs no GPU)
+python chat.py predict --out results/run-g/chat                  (run G with its helpers, the final model)
+python chat.py predict --adapter outputs/C/best --out results/chat                  (run C)
+python chat.py report --out results/run-g/chat                   (scores the saved answers, needs no GPU)
 
 Roman to Hindi: each message is tried as typed ("kl mil rhe h") and with clean spelling ("kal mil rahe hain").
 If only the clean one is right, the short spelling caused the mistake.
@@ -156,24 +157,30 @@ def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("command", choices=["predict", "report"])
     p.add_argument("--messages", default="chat_messages")
-    p.add_argument("--model", default="google/gemma-3-1b-it")
-    p.add_argument("--adapter")
-    p.add_argument("--out", default="results/chat")
+    p.add_argument("--model", help="default: the published final model, or the original Gemma if there is an adapter")
+    p.add_argument("--adapter", help="LoRA weights of runs A to F, scored without helpers")
+    p.add_argument("--out", default="results/run-g/chat")
     p.add_argument("--limit", type=int, help="only the first few messages, for a quick check")
     a = p.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if a.command == "predict":
-        from translit.generate import generate, load_model
-        model, tok = load_model(a.model, a.adapter)
+        if a.adapter:
+            from translit.generate import generate, load_model
+            model, tok = load_model(a.model or "google/gemma-3-1b-it", a.adapter)
+            ask = lambda items: generate(model, tok, items, batch_size=1)       # one at a time: few messages, and no padding
+        else:
+            from transliterate import FINAL, load_final
+            final = load_final(a.model or FINAL)
+            ask = lambda items: [final(i.source) for i in items]
     for name, (answer, view, make_items, report) in TESTS.items():
         if not Path(a.messages, f"{name}.csv").exists():      # a set of messages may cover one direction only
             continue
         rows = load_messages(Path(a.messages, f"{name}.csv"), answer, view)[:a.limit]
         saved = out / f"{name}.jsonl"
-        if a.command == "predict":      # one at a time: few messages, and no padding
+        if a.command == "predict":
             items = make_items(rows)
-            lines = [json.dumps({"id": i.id, "raw": x}, ensure_ascii=False) for i, x in zip(items, generate(model, tok, items, batch_size=1))]
+            lines = [json.dumps({"id": i.id, "raw": x}, ensure_ascii=False) for i, x in zip(items, ask(items))]
             saved.write_text("\n".join(lines) + "\n", encoding="utf-8")
         answers = {r["id"]: first_line(r["raw"]) for r in map(json.loads, saved.read_text(encoding="utf-8").splitlines())}
         text = report(rows, answers)

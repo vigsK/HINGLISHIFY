@@ -1,7 +1,7 @@
 """Read Dakshina and split it. Test data, and anything equal to it, never reaches training."""
 import random
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -19,6 +19,7 @@ class Row:
     kind: str       # "word" or "sent"
     source: str
     target: str
+    group: str = field(default="", compare=False)   # where run G's row comes from, such as "real r2n"
 
 
 @dataclass(frozen=True)

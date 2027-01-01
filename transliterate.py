@@ -1,13 +1,17 @@
-"""Use the final model on any text. Hindi letters go to Roman, everything else goes to Hindi.
+"""Use the final model, run G with its helpers, on any text. Hindi letters go to Roman, everything else goes to Hindi.
 
-python transliterate.py "kal milte hain" "नमस्ते दोस्त"
+python transliterate.py "yr koi jugaad kr de" "नमस्ते दोस्त"                          (downloads the published model)
+python transliterate.py "yr koi jugaad kr de" --model google/gemma-3-1b-it --adapter outputs/C/best --counts data/hi/word_counts.json     (run C)
 """
 import argparse
+import os
 
 from translit.data import Item
 from translit.generate import generate, load_model
 from translit.normalize import clean_native, clean_roman, first_line
 from translit.rerank import BEAMS, FINAL_WEIGHT, load_counts, pick
+
+FINAL = "vigsK/hinglishify-gemma-3-1b-full"
 
 
 def direction_of(text):
@@ -15,28 +19,51 @@ def direction_of(text):
 
 
 class Transliterator:
-    def __init__(self, model, adapter=None, counts=None):
-        self.model, self.tok = load_model(model, adapter)
-        self.counts = counts or {}
+    """A model and what helps it: the three helpers (run G), or only word counts for single Roman words (runs A to F)."""
 
-    def __call__(self, text):
+    def __init__(self, model, adapter=None, counts=None, helpers=None):
+        self.model, self.tok = load_model(model, adapter)
+        self.counts, self.helpers = counts or {}, helpers
+
+    def guess(self, text):
+        """The model's part, the only one that needs a GPU: [(answer, log probability)]. 4 for a single Roman word, else 1."""
         direction = direction_of(text)
         text = (clean_native if direction == "n2r" else clean_roman)(text)
         item = Item("", "hi", direction, "", text, (), "")
         if direction == "r2n" and len(text.split()) == 1:       # a single word has no context, so word counts help
-            answers = generate(self.model, self.tok, [item], beams=BEAMS)[0]
-            return pick([(first_line(x), p) for x, p in answers], self.counts, FINAL_WEIGHT)
-        return first_line(generate(self.model, self.tok, [item])[0])
+            return [(first_line(x), p) for x, p in generate(self.model, self.tok, [item], beams=BEAMS)[0]]
+        return [(first_line(generate(self.model, self.tok, [item])[0]), 0.0)]
+
+    def choose(self, text, guesses):
+        """The final answer."""
+        if self.helpers:
+            return self.helpers(direction_of(text), text, guesses)
+        return pick(guesses, self.counts, FINAL_WEIGHT)
+
+    def __call__(self, text):
+        return self.choose(text, self.guess(text))
+
+
+def load_final(name=FINAL):
+    """Run G and its helpers, from a folder or from Hugging Face."""
+    from translit.combine import Combiner
+    if not os.path.isdir(name):
+        from huggingface_hub import snapshot_download
+        name = snapshot_download(name)
+    return Transliterator(name, helpers=Combiner(name))
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("text", nargs="+")
-    p.add_argument("--model", default="google/gemma-3-1b-it")
-    p.add_argument("--adapter", default="outputs/C/best")
-    p.add_argument("--counts", help="word counts file (default: made from the Wikipedia training text)")
+    p.add_argument("--model", default=FINAL)
+    p.add_argument("--adapter", help="LoRA weights of runs A to F")
+    p.add_argument("--counts", help="for runs A to F: the word counts file, made from Wikipedia text if it is missing")
     a = p.parse_args(argv)
-    transliterate = Transliterator(a.model, a.adapter, load_counts("data", "hi", a.counts))
+    if a.adapter:
+        transliterate = Transliterator(a.model, a.adapter, load_counts("data", "hi", a.counts))
+    else:
+        transliterate = load_final(a.model)
     for text in a.text:
         print(f"{text} → {transliterate(text)}")
 
