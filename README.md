@@ -15,20 +15,20 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 ## Architecture Overview
 
 ```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 70, "rankSpacing": 60, "padding": 18, "wrappingWidth": 320}, "themeVariables": {"fontSize": "18px"}}}%%
-flowchart TB
-    D["<b>Dakshina Hindi</b><br/>words, sentences, Wikipedia text"]:::data
-    R["<b>About 123,000 training rows per epoch</b><br/>with everyday sentences and chat spelling"]:::step
-    G["<b>Fine-tune Gemma 3 1B with LoRA</b><br/>rank 32, both directions"]:::step
-    H["<b>Word counts</b><br/>choose between answers for single Roman words"]:::step
-    V["<b>Validation</b><br/>held out"]:::held
-    F["<b>Final system</b><br/>LoRA + word counts"]:::out
-    T["<b>Test split</b><br/>16,942 questions"]:::held
-    E["<b>Final scores</b>"]:::out
+%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 50, "padding": 16}, "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    D["<b>Dakshina</b><br/>Hindi"]:::data
+    R["<b>Training rows</b><br/>123k"]:::step
+    G["<b>Gemma 3 1B</b><br/>+ LoRA"]:::step
+    H["<b>Word counts</b>"]:::step
+    V["<b>Validation</b>"]:::held
+    F["<b>Final system</b>"]:::out
+    T["<b>Test</b><br/>16,942"]:::held
+    E["<b>Scores</b>"]:::out
 
     D --> R --> G --> F --> E
     D --> H --> F
-    V -->|"chooses the best step"| G
+    V -->|"best step"| G
     T --> E
 
     classDef data fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
@@ -73,16 +73,14 @@ Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, �
 
 **Optimised (quantised) versions of Full**
 
-| | 32-bit (used for the test scores) | 16-bit | 8-bit | 4-bit |
-|---|---|---|---|---|
-| Size of the weights ↓ | 4.00 GB | 2.00 GB | 1.30 GB | **0.95 GB** |
-| Peak GPU memory ↓ | 5.04 GB | 2.52 GB | 1.98 GB | **1.51 GB** |
-| Time for one chat message ↓ | **543 ms** | 633 ms | 1,968 ms | 748 ms |
-| Sentences per second, in batches ↑ | **12.5** | 12.3 | 4.0 | 9.5 |
-| Roman → Hindi words, exact match ↑ | 66.7 | 66.7 | 66.6 | 66.5 |
-| Hindi → Roman words, exact match ↑ | 74.4 | 74.4 | 74.5 | 74.2 |
-| Roman → Hindi sentences, WER ↓ | 8.7 | 8.7 | 8.7 | 8.7 |
-| Hindi → Roman sentences, WER ↓ | 23.8 | 23.8 | 23.8 | 23.9 |
+| Version | Weights ↓ | Words, exact match ↑ | Sentences, WER ↓ |
+|---|---|---|---|
+| 32-bit | 4.00 GB | 66.7 / 74.4 | 8.7 / 23.8 |
+| 16-bit | 2.00 GB | 66.7 / 74.4 | 8.7 / 23.8 |
+| 8-bit | 1.30 GB | 66.6 / 74.5 | 8.7 / 23.8 |
+| 4-bit | **0.95 GB** | 66.5 / 74.2 | 8.7 / 23.9 |
+
+Scores are Roman → Hindi / Hindi → Roman. The 32-bit version was used for the test scores.
 
 
 ## Data and training
@@ -138,27 +136,23 @@ Full's 2,399,748 training rows:
 -  The original dataset lacked this kind of text, so we had to augment the existing data
 - **Helpers:** made Full's results worse, because they don't know slang and sometimes change a right answer
 
-| Where it breaks | Example (from Full) | What we would do | What we would need |
-|---|---|---|---|
-| Abbreviations | `500 rs` → 500 रूस, not रुपये | Add them to the spelling rules | A list with their full words |
-| English words and names | `exam` → एकं, not एग्जाम | Add them to the training words | Pairs with their usual Hindi spelling |
-| Two readings | `kha h tu?` → कहा है तू, not कहाँ | Train on more short messages | Real conversations |
-| Slang that the helpers change | `mt kr yr` → मत कर या, not यार | Trust the helpers less on short words | Real chat messages for tuning |
+**Where Full breaks, and the fix**
+
+- **Abbreviations:** `500 rs` → 500 रूस, not रुपये. *Add spelling rules.*
+- **English words:** `exam` → एकं, not एग्जाम. *Add training pairs.*
+- **Ambiguous spellings:** `kha h tu?` → कहा है तू, not कहाँ. *Train on real chats.*
 
 Scores: [LoRA (final)](results/hinglishify-gemma-3-1b-lora/report.md). Every answer of Full: [with helpers](results/hinglishify-gemma-3-1b-full/chat/roman_to_hindi.md), [without helpers](results/hinglishify-gemma-3-1b-full/chat-without-helpers/roman_to_hindi.md), [slang](results/hinglishify-gemma-3-1b-full/slang/roman_to_hindi.md).
 
 ## Common errors and limitations
 
-Counted on Full + helpers' validation answers. LoRA makes more errors, mostly on new words too.
+Counted on the validation answers of Full + helpers: 184 errors for Roman → Hindi and 125 for Hindi → Roman. LoRA makes more errors, also mostly on new words. The types below overlap.
 
-| Error | Examples |
-|---|---|
-| **New words** (not in Dakshina's own training pairs) cause most errors: 170 of 184 (Roman → Hindi), 108 of 125 (Hindi → Roman) | `vyakhakar` → व्याखाकर, not व्याख्याकार |
-| **One character off:** 107 of 184 and 80 of 125 | गलतफहमी → `galatefahmi`, not `galatfahmi` |
-| **Only vowel signs, nasals or vowels are wrong:** 106 of 184 and 80 of 125 | `sivana` → सिवना, not सिवाना |
-| **A familiar word instead of the right one** | `din` → दिन, not दीन. `bagavati` → भगवती, not बगावती |
-| **English words written by sound** | कंज्यूमर → `kanjumor`, not `consumer` |
-
+- **New words**, not in Dakshina's training pairs (170 of 184, 108 of 125): `vyakhakar` → व्याखाकर, not व्याख्याकार
+- **One character off** (107 of 184, 80 of 125): गलतफहमी → `galatefahmi`, not `galatfahmi`
+- **Only vowels, vowel signs or nasals wrong** (106 of 184, 80 of 125): `sivana` → सिवना, not सिवाना
+- **A familiar word instead of the right one:** `din` → दिन, not दीन; `bagavati` → भगवती, not बगावती
+- **English words spelled by sound:** कंज्यूमर → `kanjumor`, not `consumer`
 
 Some "errors" are managable: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
 
