@@ -1,16 +1,16 @@
-# HINGLISHIFY
+# HINGLISHIFY (SARVAM AI ASSIGNEMNT)
 
-**Roman ↔ Hindi transliteration with Gemma 3 1B.**
+**Roman ↔ Hindi transliteration with Gemma 3 1B.** 
 
 ```
 yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड़ कर दे, कल तक चाहिए
 कल 5 बजे मिलते हैं                       →   kal 5 baje milte hain
 ```
 
-- **Final model:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) ("Full")
-- **Smaller model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) ("LoRA")
-- **Demo:** [Hugging Face Space](https://huggingface.co/spaces/kv590/hinglishify) (no account required)
-- **Data:** the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina)
+- **Final model:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) (full finetuning)  
+- **LORA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LORA finetuning on Kaggle T4  )
+- **Demo:** [Hugging Face Space](https://huggingface.co/spaces/kv590/hinglishify) 
+- **Data:** [Dakshina](https://github.com/google-research-datasets/dakshina) (hindi only)
 
 ## Architecture Overview
 
@@ -39,7 +39,7 @@ flowchart TB
 
 ## Results
 
-![Comparison Benchmark](results/test-scores.png)
+![Comparision Benchmark](results/test-scores.png)
 
 **Compared with industry models**
 
@@ -94,15 +94,12 @@ Full's 2,399,748 training rows:
 | Trainable parameters | 26 million | 698 million |
 | Training examples | About 123,000 per epoch | 2,399,748 |
 | Epochs | 3 | 1 |
-| Batch size | 64 examples | 16,384 tokens |
+| Batch size | 64 examples | About 320 examples (16,384 tokens) |
 | Optimizer | AdamW, weight decay 0.01 | AdamW, weight decay 0.01 |
 | Peak learning rate | 2e-4 | 1e-4 |
 | Schedule | 3% warm-up, cosine decay | 300 warm-up steps, linear decay |
 | Gradient clipping | 1.0 | 1.0 |
 | Precision | fp32 | bf16 mixed precision |
-| Total steps | 5,787 | 7,513 |
-| Best checkpoint (validation CER) | Step 4,347 | Step 6,606 |
-| GPU | Colab T4, L4 | A100 40 GB, 3 h 24 min |
 
 ## Chat text scenario
 
