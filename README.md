@@ -97,7 +97,7 @@ LoRA's training rows, about 123,000 per epoch:
 
 - take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
 - words from the train split, sentences from the dev split, with 500 held out for validation.
--  a letter model and word counts correct Gemma's words.
+- For Full, a letter model and word counts correct Gemma's words.
 
 **Hyperparameters**
 
@@ -146,7 +146,7 @@ Counted on the validation answers of Full + helpers: 184 errors for Roman → Hi
 - **A familiar word instead of the right one:** `din` → दिन, not दीन; `bagavati` → भगवती, not बगावती
 - **English words spelled by sound:** कंज्यूमर → `kanjumor`, not `consumer`
 
-Some "errors" are managable: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
+Some "errors" are manageable: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
 
 ## Future steps
 
