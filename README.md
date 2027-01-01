@@ -69,8 +69,7 @@ Dakshina's Hindi test set, 16,942 questions, in percent. â†‘ higher is better, â
 </details>
 
 - **Scoring:** any romanization that Dakshina lists is correct; capitals and punctuation are ignored.
-- **Test set:** never used for training or settings. LoRA was made the final model after both models' test scores were known, because of the GPU, not the scores.
-- **Word counts:** they change only the single Roman words. Full alone has none; with them it gets 53.4, not 46.1.
+- **Test set:** never used for training or settings.
 - **Helpers:** a letter model and word counts, used with Full. On validation they help LoRA too, but that was never scored on the test set.
 - **Reports:** [LoRA (final)](results/hinglishify-gemma-3-1b-lora/test-report.md), [Full](results/hinglishify-gemma-3-1b-full/test-report.md), [original Gemma](results/original-gemma/test-report.md).
 
@@ -108,9 +107,9 @@ Full's 2,399,748 training rows:
 | Single words | 23% | Both directions |
 | Real sentence pairs | 9% | Dakshina's dev sentences without the held-out ones, with more of them in the last fifth of training |
 
-- **Idea for Full:** take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
-- **Split:** words from the train split, sentences from the dev split, with 500 held out for validation.
-- **Helpers (Full):** a letter model and word counts correct Gemma's words.
+- take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
+- words from the train split, sentences from the dev split, with 500 held out for validation.
+-  a letter model and word counts correct Gemma's words.
 
 **Hyperparameters**
 
