@@ -8,7 +8,7 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 ```
 
 - **Final model:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) (full finetuning)  
-- **LoRA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Kaggle T4)
+- **LoRA model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Colab L4)
 - **Demo:** [Hugging Face Space](https://huggingface.co/spaces/kv590/hinglishify) 
 - **Data:** [Dakshina](https://github.com/google-research-datasets/dakshina) (hindi only)
 
