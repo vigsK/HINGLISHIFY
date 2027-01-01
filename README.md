@@ -115,7 +115,6 @@ Every answer: [final system](results/hinglishify-gemma-3-1b-full/chat/roman_to_h
 
 ## Common errors
 
-The final system's wrong single words in validation: 184 of 500 from Roman, 125 of 500 from Hindi.
 
 | Error | Examples |
 |---|---|
@@ -125,20 +124,19 @@ The final system's wrong single words in validation: 184 of 500 from Roman, 125 
 | **A familiar word instead of the right one** | `din` → दिन, not दीन. `bagavati` → भगवती, not बगावती |
 | **English words written by sound** | कंज्यूमर → `kanjumor`, not `consumer` |
 
-**A common sentence it still gets wrong:** `kal milte hain` → काल मिलते हैं, not कल. Full makes this mistake itself, and the helpers do not correct it.
 
 Some "errors" are fair: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
 
 ## Future steps
 
-1. Close the chat gaps above, starting with abbreviations, English words and names.
-2. Tune the helpers on real messages, separate from validation.
+1. Collect a real chat dataset and train on it
+2. Tune the helpers on real messages, separate from validation.(current data is small)
 3. Post-training, on chat messages and whole sentences ([plan and first try](EXPERIMENTS.md#post-training-dpo-and-rl)):
    - **DPO:** learn from pairs of a right answer and the model's own wrong one. A first try on single words gave no clear gain.
    - **RL (such as GRPO):** reward answers by how few characters are wrong, so the model trains on the score we report.
 4. Try ByT5-Small, which reads bytes instead of word pieces: [why it could do better](EXPERIMENTS.md#why-a-byte-level-model-could-do-better).
 
-**What is missing:** only Hindi is trained, and the chat messages are few and not collected from real chats.
+**What is missing:** only Hindi is trained, and the chat messages are few and not from real chats.
 
 ## Run it
 
@@ -159,22 +157,46 @@ python chat.py report --out results/hinglishify-gemma-3-1b-full/chat
 
 ## Project structure
 
-| Path | What it does |
-|---|---|
-| `prepare_g.py`, `train_g.py` | Full's data and training |
-| `make_pairs.py`, `train.py` | LoRA's data and training |
-| `transliterate.py`, `apply_helpers.py` | Inference, and the helpers on saved answers |
-| `evaluate.py`, `chat.py` | Scores and chat tests |
-| `translit/` | Shared code |
-| `chat_messages/`, `data/` | Chat tests, and LoRA's generated pairs |
-| `notebooks/`, `huggingface/` | Notebooks, model pages and the demo |
-| `results/` | Reports and saved answers |
+```
+hinglishify/
+├── prepare_g.py                  Full: training data
+├── train_g.py                    Full: training
+├── make_pairs.py                 LoRA: extra training pairs
+├── train.py                      LoRA: training
+├── transliterate.py              Inference on any text
+├── apply_helpers.py              Adds the helpers to saved answers
+├── evaluate.py                   Scores and reports
+├── chat.py                       Chat tests
+├── translit/                     Shared code: cleaning, data, prompts, helpers, metrics
+├── data/
+│   └── hi/generated/pairs.tsv    LoRA's generated pairs
+├── chat_messages/                Chat messages with expected answers
+│   └── new_slang/                Slang and very short messages
+├── notebooks/
+│   ├── hinglishify-gemma-3-1b-lora.ipynb
+│   └── optimisation_test.ipynb   16-bit, 8-bit and 4-bit versions
+├── huggingface/
+│   ├── model_card.md             Full's page
+│   ├── model_card_lora.md        LoRA's page
+│   ├── publish.py                Uploads the model and the demo
+│   └── space/                    Demo app
+├── results/
+│   ├── hinglishify-gemma-3-1b-full/
+│   ├── hinglishify-gemma-3-1b-lora/
+│   ├── original-gemma/
+│   └── pair_review/              200 hand-labelled pairs
+├── EXPERIMENTS.md                All the details
+├── README.md
+└── requirements.txt
+```
 
 [Every file](EXPERIMENTS.md#every-file).
 
 ## What AI wrote
 
-I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle and Colab (Claude started Full's training), and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
+I used Claude Code throughout. It wrote most of the code and text in this repository. I planned the implementation, chose the direction and the final model, and ran most of the training and scoring.
+
+I manually labelled the 200 sentence pairs for back-transliteration, and proposed the chat edge cases.
 
 ## Data and licences
 
