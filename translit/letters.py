@@ -38,7 +38,7 @@ def human_words(root, lang):
 
 
 def chat_words(root, lang, seed=13):
-    """The same for run F's shortened spellings, such as "kl" for कल, made from the training sentences."""
+    """The same for the LoRA model's shortened spellings, such as "kl" for कल, made from the training sentences."""
     words, rng = Counter(), random.Random(seed)
     for row in load_sentences(root, lang)[0]:
         if row.direction == "r2n":

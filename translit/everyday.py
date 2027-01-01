@@ -1,4 +1,4 @@
-"""Run F's new sentences: everyday Hindi from Dakshina's Wikipedia text, spelled the way people spelled each word.
+"""The LoRA model's extra sentences: everyday Hindi from Dakshina's Wikipedia text, spelled the way people spelled each word.
 
 python -m translit.everyday         (chooses the sentences once, needs no GPU)
 

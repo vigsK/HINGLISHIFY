@@ -15,7 +15,7 @@ from transliterate import FINAL, Transliterator, direction_of
 # A folder also works, for testing
 FULL_MODEL = os.environ.get("FULL_MODEL", FINAL)
 LORA_MODEL = os.environ.get("LORA_MODEL", "vigsK/hinglishify-gemma-3-1b-lora")
-FULL, LORA = "Hinglishify-Gemma-3-1B-Full", "Hinglishify-Gemma-3-1B-LoRA"       # runs G and F in EXPERIMENTS.md
+FULL, LORA = "Hinglishify-Gemma-3-1B-Full", "Hinglishify-Gemma-3-1B-LoRA"
 WEIGHTS = {FULL: 0.6, LORA: 0.5}       # the model's share against word counts, as in each run's scores
 MAX_CHARS = 300
 

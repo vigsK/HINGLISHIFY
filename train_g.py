@@ -1,9 +1,9 @@
-"""Train run G on the shards made by prepare_g.py.
+"""Train Hinglishify-Gemma-3-1B-Full on the shards made by prepare_g.py.
 
 python train_g.py --shards outputs/g-data --out outputs/G
 python train_g.py --shards outputs/g-data --out outputs/G --resume          (continue after a crash)
 
-Runs C to F trained small LoRA matrices on 100,000 rows. Run G has millions of rows, so it trains all the layers.
+The LoRA model trained small matrices on about 123,000 rows per pass. This one has millions of rows, so it trains all the layers.
 Only the word-piece table stays frozen: it is shared with the output, and pieces that never appear would drift.
 """
 import argparse
@@ -195,7 +195,7 @@ def build(name, device):
 # Checks
 
 def check_items(root, sentences):
-    """The same questions as in run F's checks: 1,000 words, 200 sentences and 100 sentences in chat spelling."""
+    """The same questions as in the LoRA model's checks: 1,000 words, 200 sentences and 100 sentences in chat spelling."""
     items = val_items(root, "hi")
     picked = [i for d in ("r2n", "n2r") for kind, times in (("word", 5), ("sent", 1))
               for i in [i for i in items if (i.direction, i.kind) == (d, kind)][:times * sentences]]
@@ -222,7 +222,7 @@ def upload(repo, path, target):
     """A network problem must not stop the training."""
     try:
         send, kind = (HfApi().upload_folder, "folder_path") if Path(path).is_dir() else (HfApi().upload_file, "path_or_fileobj")
-        send(repo_id=repo, path_in_repo=target, commit_message=f"Run G: {target}", **{kind: str(path)})
+        send(repo_id=repo, path_in_repo=target, commit_message=f"Full: {target}", **{kind: str(path)})
     except Exception as e:
         print(f"WARNING upload of {path} failed: {str(e)[:300]}", flush=True)
 

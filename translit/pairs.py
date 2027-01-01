@@ -1,4 +1,4 @@
-"""Run C's extra Roman to Hindi pairs. The Hindi is real Wikipedia text; our own model writes the Roman side."""
+"""Extra Roman to Hindi pairs for the LoRA model. The Hindi is real Wikipedia text; our own model writes the Roman side."""
 import gzip
 import itertools
 import random

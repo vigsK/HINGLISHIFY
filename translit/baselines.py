@@ -1,8 +1,8 @@
 """What the fine-tuned model is compared with: the original Gemma with instructions, and a dictionary."""
+import random
 import unicodedata
 
-from .data import word_rows
-from .recipes import run_a
+from .data import load_sentences, word_rows
 
 SCRIPT = {"r2n": "Roman letters to Hindi (Devanagari script)", "n2r": "Hindi (Devanagari script) to Roman letters"}
 
@@ -21,7 +21,8 @@ def instruction_prompt(shots):
 
 def pick_shots(root):
     """Three words and two short sentences per direction, from training data only."""
-    rows, shots = run_a(root, "hi"), {}
+    rows, shots = word_rows(root, "hi") + load_sentences(root, "hi", 13)[0] * 4, {}        # the same order as for the saved scores
+    random.Random(13).shuffle(rows)
     for d in ("r2n", "n2r"):
         words = [r for r in rows if r.direction == d and r.kind == "word"][:3]
         sentences = [r for r in rows if r.direction == d and r.kind == "sent" and len(r.source) < 80][:2]

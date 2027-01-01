@@ -9,12 +9,13 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 कल 5 बजे मिलते हैं                       →   kal 5 baje milte hain
 ```
 
-- **Model:** [vigsK/hinglishify-gemma-3-1b-full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full)
+- **Final model:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full), all layers trained ("Full" below)
+- **Smaller training run:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora), LoRA only ("LoRA" below)
 - **Try it:** [demo on Hugging Face](https://huggingface.co/spaces/kv590/hinglishify). Sign in to Hugging Face first: visitors who are not signed in get only a few answers a day
-- **Base model:** `google/gemma-3-1b-it`, fully fine-tuned
+- **Base model:** `google/gemma-3-1b-it`
 - **Data:** the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina)
-- **Final system:** run G with its helpers (a small letter model and word counts)
-- **Seven runs led to it,** A to G. The best of the first six, run C, was the final model before: [EXPERIMENTS.md](EXPERIMENTS.md)
+- **Final system:** Full with its helpers (a small letter model and word counts)
+- **Five earlier training runs** led to these two and are not in this repository. More on the two models: [EXPERIMENTS.md](EXPERIMENTS.md)
 
 ## How it works
 
@@ -30,9 +31,9 @@ flowchart TB
     B["Back-transliteration<br/>every word gets a likely Roman spelling"]:::step
     R["2.4 million training rows<br/>read once, both directions"]:::step
     G["Full fine-tuning<br/>Gemma 3 1B, 698 million weights"]:::step
-    M["Run G<br/>step 6,606"]:::out
+    M["Hinglishify-Gemma-3-1B-Full<br/>step 6,606"]:::out
     H["Helpers<br/>letter model + word counts"]:::step
-    F["Final system<br/>run G + helpers"]:::out
+    F["Final system<br/>Full + helpers"]:::out
     E["Final scores"]:::out
 
     K --> B --> R
@@ -60,20 +61,20 @@ Blue: training data. Yellow: held-out data, never trained on. Purple: a step. Gr
 
 Dakshina's Hindi test set, all 16,942 questions, in percent:
 
-| | Metric | Original Gemma, no examples | Original Gemma, 5 examples | Run C (before) | Run G alone | **Run G + helpers (final)** |
+| | Metric | Original Gemma, no examples | Original Gemma, 5 examples | LoRA | Full alone | **Full + helpers (final)** |
 |---|---|---|---|---|---|---|
-| Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 50.1 | 46.1 | **65.8** |
-| | CER ↓ | 62.2 | 47.9 | 18.2 | 15.8 | **9.8** |
-| Hindi → Roman words | Exact match ↑ | 5.6 | 27.8 | 63.7 | 71.6 | **75.8** |
-| | CER ↓ | 81.9 | 29.8 | 10.3 | 7.2 | **5.5** |
-| Roman → Hindi sentences | WER ↓ | 89.7 | 94.4 | 19.3 | 9.5 | **8.9** |
-| | CER ↓ | 73.3 | 77.6 | 10.8 | 3.6 | **3.3** |
-| Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | 27.8 | **24.2** | **24.2** |
-| | CER ↓ | 76.3 | 56.4 | 8.3 | 6.5 | **6.2** |
+| Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 47.7 | 46.1 | **65.8** |
+| | CER ↓ | 62.2 | 47.9 | 19.3 | 15.8 | **9.8** |
+| Hindi → Roman words | Exact match ↑ | 5.6 | 27.8 | 63.2 | 71.6 | **75.8** |
+| | CER ↓ | 81.9 | 29.8 | 10.1 | 7.2 | **5.5** |
+| Roman → Hindi sentences | WER ↓ | 89.7 | 94.4 | 15.8 | 9.5 | **8.9** |
+| | CER ↓ | 73.3 | 77.6 | 7.9 | 3.6 | **3.3** |
+| Hindi → Roman sentences | WER ↓ | 96.2 | 77.8 | 29.0 | **24.2** | **24.2** |
+| | CER ↓ | 76.3 | 56.4 | 8.8 | 6.5 | **6.2** |
 
-- **Every gain of the final system over run C is clear:** the 95% intervals of the differences do not include 0 ([test report](results/run-g/test-report.md)).
-- **Run C here includes its two fixes,** word counts for single Roman words among them. Run G alone has no counts. With the same counts it gets 53.4 on Roman → Hindi words.
-- **The original Gemma** gets written instructions, without examples or with 5 from the training data ([report](results/test/test-report.md)). The examples help, except on Roman → Hindi sentences. The final system is far ahead of both.
+- **Every gain of the final system over LoRA is clear:** the 95% intervals of the differences do not include 0 ([test report](results/hinglishify-gemma-3-1b-full/test-report.md)).
+- **LoRA here uses word counts** for single Roman words. Full alone has none. With the same counts it gets 53.4 on Roman → Hindi words.
+- **The original Gemma** gets written instructions, without examples or with 5 from the training data ([report](results/original-gemma/test-report.md)). The examples help, except on Roman → Hindi sentences. The final system is far ahead of both.
 
 | Final system | Validation | Test |
 |---|---|---|
@@ -83,11 +84,11 @@ Dakshina's Hindi test set, all 16,942 questions, in percent:
 | Hindi → Roman sentences, WER | 23.8 | 24.2 |
 
 **What to know about these scores**
-- **The final system was chosen on validation,** before run G was scored on the test set. The test set was used once for run G.
-- **Runs C, E and F had been scored on test before run G was designed,** so their test scores were known. No test data was used for training or for any setting.
-- **The helpers are part of the gain.** They were never scored on test with run C or F. On validation, run C with the same helpers comes close: 9.3 against 8.7 WER (Roman → Hindi sentences), 25.0 against 23.8 (Hindi → Roman sentences), and it is not behind on single words (65.6 against 63.2, and 75.0 for both).
+- **The final system was chosen on validation,** before Full was scored on the test set. The test set was used once for Full.
+- **LoRA and two earlier runs had been scored on test before Full was designed,** so their test scores were known. No test data was used for training or for any setting.
+- **The helpers are part of the gain.** They were never scored on test with LoRA. On validation, LoRA with the same helpers comes close: 9.5 against 8.7 WER (Roman → Hindi sentences), 25.5 against 23.8 (Hindi → Roman sentences), and there is no clear difference on single words (63.2 for both, and 73.6 against 75.0).
 - **The helpers' word list is made from Wikipedia text** and knows almost all of the test's Hindi words, though not how people spelled them in Roman letters.
-- **Words that run C's training never contained:** inside Roman → Hindi test sentences, 45.4% are right (run C: 23.1%). Run G may have seen some of them in Wikipedia sentences.
+- **Words that are not in Dakshina's own training pairs:** inside Roman → Hindi test sentences, 45.4% are right (LoRA: 23.1%). Full may have seen some of them in Wikipedia sentences.
 
 **How answers are scored**
 - Any romanization that Dakshina lists for a word is correct, and CER uses the closest one. Sentences have one reference.
@@ -118,7 +119,7 @@ Punctuation stays in the training text.
 - A word with several answers keeps the most common one.
 - A Roman word listed for 5 or more Hindi words is left out of Roman → Hindi: it has no clear answer.
 - Sentences vary: shorter pieces, or another listed spelling.
-- Most rows come from [back-transliteration](#run-g-the-final-model).
+- Most rows come from [back-transliteration](#the-final-model-hinglishify-gemma-3-1b-full).
 
 **4. Make the prompt** (the loss counts only the answer)
 
@@ -127,14 +128,14 @@ User:  Roman to Hindi: kal milte hain
 Model: कल मिलते हैं
 ```
 
-## Run G, the final model
+## The final model: Hinglishify-Gemma-3-1B-Full
 
-- **Problem:** runs A to F saw few different sentences. Inside sentences, about three quarters of the new Hindi words came out wrong.
+- **Problem:** LoRA and the runs before it saw few different sentences. Inside sentences, about three quarters of the new Hindi words came out wrong.
 - **Idea:** real Hindi sentences are easy to find, people's Roman spellings of them are not. So we use Dakshina's Wikipedia text and give every word a likely Roman spelling (back-transliteration, as in [Kirov et al., 2024](https://aclanthology.org/2024.cl-2.2/)).
 
 **Where a word's Roman spelling comes from**
 1. **Spellings that people wrote** in Dakshina's training data, drawn as often as people used them: about 95% of the words in simulated sentences.
-2. **Otherwise, a mix of two models:** the letter model below, and run F.
+2. **Otherwise, a mix of two models:** the letter model below, and LoRA.
 
 Each time a word is used, it can get another of its spellings, so the model sees both `nahi` and `nahin`.
 
@@ -150,19 +151,19 @@ Each time a word is used, it can get another of its spellings, so the model sees
 
 **Settings**
 
-| Setting | Runs A to F | Run G |
+| Setting | LoRA | Full |
 |---|---|---|
 | Weights trained | LoRA, 26 million | All layers, 698 million. Only the word-piece table is frozen |
-| Rows | About 100,000 per pass, 1 to 4 passes | 2.4 million, read once |
+| Rows | About 123,000 per pass, 3 passes | 2.4 million, read once |
 | Optimizer | AdamW, weight decay 0.01 | The same |
 | Learning rate | 2e-4, cosine fall | 1e-4, 300 warm-up steps, then a straight line to zero |
 | Batch | 64 rows | 16,384 tokens |
-| Steps | 3,238 (run C) | 7,513 |
-| Hardware | One T4, 2 h 35 min (run C) | One A100, 3 h 24 min |
+| Steps | 5,787 | 7,513 |
+| Hardware | One Colab L4 | One A100, 3 h 24 min |
 
 - **Best model:** step 6,606, chosen by mean CER in a quick check every 25 minutes: 10.66 → 8.03 → 7.92 → 7.38 → 7.12 → 6.78 → **6.64** → 6.65.
 - **Data and method changed together,** so we cannot say which of the two helped more.
-- **Full log:** [results/run-g/training-log.jsonl](results/run-g/training-log.jsonl).
+- **Full log:** [training-log.jsonl](results/hinglishify-gemma-3-1b-full/training-log.jsonl).
 
 ### The helpers
 
@@ -170,7 +171,7 @@ Gemma sometimes writes a word that does not fit the typed letters, or that does 
 
 | | Knows | Does not know |
 |---|---|---|
-| **Gemma** (run G) | The whole sentence | Exactly which letters were typed |
+| **Gemma** (Full) | The whole sentence | Exactly which letters were typed |
 | **Letter model** | Which Hindi letters can stand for the Roman ones | Any words |
 | **Word counts** | Which Hindi words exist, and which often follow each other | What was typed |
 
@@ -196,29 +197,26 @@ flowchart LR
 
 - **The letter model** counts which letter pairs follow each other in Dakshina's training words (`k`-क, `m`-म). It is the "pair n-gram" baseline of the Dakshina paper.
 - **For Hindi → Roman,** the counts are the spellings that people wrote for that word.
-- **Points:** letters, Gemma and counts are multiplied by 0.5, 0.65 and 0.5 (Roman → Hindi) or 1.0, 0.65 and 0.3 (Hindi → Roman). We chose them on run F's validation answers, so validation scores with helpers may be slightly too good.
+- **Points:** letters, Gemma and counts are multiplied by 0.5, 0.65 and 0.5 (Roman → Hindi) or 1.0, 0.65 and 0.3 (Hindi → Roman). We chose them on LoRA's validation answers, so validation scores with helpers may be slightly too good.
 - **They help single words most:** on validation, 54.2 → 63.2 for Roman → Hindi. They make Hindi → Roman sentences slightly worse there (WER 23.4 → 23.8).
 - **Code:** `translit/letters.py` and `translit/combine.py`.
 
-**Gemma also cannot write the same vowel sign or dot twice in a row.** Run C once wrote the same dot 424 times.
+**Gemma also cannot write the same vowel sign or dot twice in a row.** An earlier run once wrote the same dot 424 times.
 
-### Compared with the other runs (validation)
+### The two models on validation
 
-| | Idea | Roman → Hindi words, exact ↑ | Roman → Hindi sentences, WER ↓ | Hindi → Roman sentences, WER ↓ |
+| | Roman → Hindi words, exact ↑ | Hindi → Roman words, exact ↑ | Roman → Hindi sentences, WER ↓ | Hindi → Roman sentences, WER ↓ |
 |---|---|---|---|---|
-| A | Words once, sentences 4 times | 36.0 | 20.6 | 30.0 |
-| B | Sentences vary, extra words, 4 passes | 33.4 | 19.8 | 27.7 |
-| C + fixes | New words from generated pairs | 48.8 | 17.9 | 27.8 |
-| D + fixes | C plus words rescued from rejected pairs | 47.6 | 19.7 | 27.4 |
-| F + fixes | Everyday sentences and chat spellings | 45.8 | 15.3 | 28.0 |
-| G, same counts | 2.4 million rows, all layers | 54.2 | 9.2 | **23.4** |
-| **G + helpers** | **Letter model and word counts** | **63.2** | **8.7** | 23.8 |
+| LoRA, with word counts | 45.8 | 68.6 | 15.3 | 28.0 |
+| LoRA + helpers | **63.2** | 73.6 | 9.5 | 25.5 |
+| Full, with word counts | 54.2 | **75.0** | 9.2 | **23.4** |
+| **Full + helpers (final)** | **63.2** | **75.0** | **8.7** | 23.8 |
 
-Run E was a short experiment for chat spellings. Every run and problem: [EXPERIMENTS.md](EXPERIMENTS.md).
+Settings, LoRA's training data and the problems we hit: [EXPERIMENTS.md](EXPERIMENTS.md).
 
-### Smaller versions of run G (quantisation)
+### Smaller versions of Full (quantisation)
 
-The same run G in four number formats, on dev data and one L4 GPU. Scores are with the helpers, in percent:
+The same Full model in four number formats, on dev data and one L4 GPU. Scores are with the helpers, in percent:
 
 | | 32-bit (used for the test scores) | 16-bit | 8-bit | 4-bit |
 |---|---|---|---|---|
@@ -239,24 +237,24 @@ The same run G in four number formats, on dev data and one L4 GPU. Scores are wi
 
 ## Real chat text
 
-Chat-style messages, not used for training. We had read them while building runs E, F and G, so they are not a blind test.
+Chat-style messages, not used for training. We had read them while building both models, so they are not a blind test.
 
-| Roman → Hindi, WER ↓ | Run C | Run E | Run F | Run G alone | Run G + helpers (final) |
-|---|---|---|---|---|---|
-| 30 messages as typed: `kl mil rhe h kya bro, 5 bje?` | 33.7 | 21.8 | 16.8 | **10.4** | 14.4 |
-| Fully right | 3 | 7 | 8 | **12** | 11 |
-| The same messages, clean spelling | 9.4 | 9.9 | 10.4 | **5.4** | 6.9 |
-| 50 slang and very short messages | 44.6 | 24.8 | 19.8 | **12.8** | 15.5 |
-| Validation sentences, shortened by our rules | 28.1 | 20.6 | 17.8 | 9.8 | **9.5** |
+| Roman → Hindi, WER ↓ | LoRA | Full alone | Full + helpers (final) |
+|---|---|---|---|
+| 30 messages as typed: `kl mil rhe h kya bro, 5 bje?` | 16.8 | **10.4** | 14.4 |
+| Fully right | 8 | **12** | 11 |
+| The same messages, clean spelling | 10.4 | **5.4** | 6.9 |
+| 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
+| Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
 
-**How does it do?** Much better than before, but far from solved. The final system gets 11 of 30 messages fully right as typed, and 20 of 30 with clean spelling. Hindi → Roman is easier: 26 of 30, with and without helpers (run C: 22).
+**How does it do?** Better than LoRA, but far from solved. The final system gets 11 of 30 messages fully right as typed, and 20 of 30 with clean spelling. Hindi → Roman is easier: 26 of 30, with and without helpers (LoRA: 20).
 
 **Why?** It knows the spellings it was trained on.
-- **Run C** had almost none. One pass of its training had `hai` 6,369 times but `h` 14 times.
-- **Run G** has about 456,000 rows in chat spelling, 19% of its training. Simple rules make them: `dekh` → `dkh`, `nahi` → `nhi`.
+- **Dakshina itself** has almost none. In one pass of an earlier run, `hai` came 6,369 times but `h` 14 times.
+- **Full** has about 456,000 rows in chat spelling, 19% of its training. Simple rules make them: `dekh` → `dkh`, `nahi` → `nhi`.
 - **A short form outside those rules is usually wrong.** We checked all 219 shortened words in the 80 messages:
 
-| Shortened words | Run G alone, right | Run G + helpers, right |
+| Shortened words | Full alone, right | Full + helpers, right |
 |---|---|---|
 | Our rules can make them: `bht`, `nhi`, `krta` | 189 of 205 (92%) | 180 of 205 (88%) |
 | Our rules cannot: `rs`, `msg`, `thnx` | 5 of 14 | 2 of 14 |
@@ -270,8 +268,8 @@ Chat-style messages, not used for training. We had read them while building runs
 | English words | `exam` → एकं, not एग्जाम. `late h` → लाते हैं, not लेट है |
 | Slang and names that the helpers change | `mt kr yr` → मत कर या, not यार. `sarvam` → सर्वं |
 
-- **The helpers hurt here.** The letter model does not know slang, so it can talk Gemma out of a right answer: run G alone writes मत कर यार.
-- **That is why the demo also offers run G without helpers.** We did not change the final system for it: that choice was already made, and these sets are small.
+- **The helpers hurt here.** The letter model does not know slang, so it can talk Gemma out of a right answer: Full alone writes मत कर यार.
+- **That is why the demo also offers Full without helpers.** We did not change the final system for it: that choice was already made, and these sets are small.
 
 **How would we close the gaps, and what would we need?**
 
@@ -283,7 +281,7 @@ Chat-style messages, not used for training. We had read them while building runs
 | Two readings | Train on more short messages, where only the other words can tell | Real conversations, not only Wikipedia sentences |
 | A fair score | Test on messages that nobody saw while building | A few hundred real messages, shared with permission, without personal details, and checked by two Hindi readers |
 
-**Every answer:** [final system](results/run-g/chat/roman_to_hindi.md), [without helpers](results/run-g/chat-without-helpers/roman_to_hindi.md), [slang](results/run-g/slang/roman_to_hindi.md). Run G's chat answers were made on a Mac in half precision.
+**Every answer:** [final system](results/hinglishify-gemma-3-1b-full/chat/roman_to_hindi.md), [without helpers](results/hinglishify-gemma-3-1b-full/chat-without-helpers/roman_to_hindi.md), [slang](results/hinglishify-gemma-3-1b-full/slang/roman_to_hindi.md). Full's chat answers were made on a Mac in half precision.
 
 ## Common errors
 
@@ -291,13 +289,13 @@ The final system's wrong single words in validation: 184 of 500 from Roman, 125 
 
 | Error | Examples |
 |---|---|
-| **New words** (not in run C's training) cause most errors: 170 of 184 (Roman → Hindi), 108 of 125 (Hindi → Roman) | `vyakhakar` → व्याखाकर, not व्याख्याकार |
+| **New words** (not in Dakshina's own training pairs) cause most errors: 170 of 184 (Roman → Hindi), 108 of 125 (Hindi → Roman) | `vyakhakar` → व्याखाकर, not व्याख्याकार |
 | **One character off:** 107 of 184 and 80 of 125 | गलतफहमी → `galatefahmi`, not `galatfahmi` |
 | **Only vowel signs, nasals or vowels are wrong:** 106 of 184 and 80 of 125 | `sivana` → सिवना, not सिवाना |
 | **A familiar word instead of the right one** | `din` → दिन, not दीन. `bagavati` → भगवती, not बगावती |
 | **English words written by sound** | कंज्यूमर → `kanjumor`, not `consumer` |
 
-**A common sentence it still gets wrong:** `kal milte hain` → काल मिलते हैं, not कल. Run G makes this mistake itself, and the helpers do not correct it.
+**A common sentence it still gets wrong:** `kal milte hain` → काल मिलते हैं, not कल. Full makes this mistake itself, and the helpers do not correct it.
 
 Some "errors" are fair: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
 
@@ -348,58 +346,63 @@ Rescore the saved answers without a GPU. The first command downloads the Hindi p
 
 ```bash
 mkdir -p data && curl -L https://storage.googleapis.com/gresearch/dakshina/dakshina_dataset_v1.0.tar | tar -xf - -C data --strip-components=1 dakshina_dataset_v1.0/hi
-python evaluate.py report --out results/run-g --compare run-g-helpers run-g-final      # validation
-python chat.py report --out results/run-g/chat
+python evaluate.py report --out results/hinglishify-gemma-3-1b-full --compare full-helpers full-final      # validation
+python chat.py report --out results/hinglishify-gemma-3-1b-full/chat
 ```
 
-Train run G again. You need access to [Gemma](https://huggingface.co/google/gemma-3-1b-it) on Hugging Face, `HF_TOKEN` set, and about 30 GB of GPU memory:
+Train Full again. You need access to [Gemma](https://huggingface.co/google/gemma-3-1b-it) on Hugging Face, `HF_TOKEN` set, and about 30 GB of GPU memory:
 
 ```bash
 python prepare_g.py letters                                 # Roman spellings from the letter model
 python prepare_g.py table                                   # people's spellings first, then a mix of the two
 python prepare_g.py shards                                  # 2.4 million rows, as tokens
-python train_g.py --shards outputs/g-data --out outputs/G --lr 1e-4
-python evaluate.py predict --name run-g --model outputs/G/best
-python evaluate.py candidates --name run-g --model outputs/G/best
-python apply_helpers.py --name run-g
+python train_g.py --shards outputs/g-data --out outputs/full --lr 1e-4
+python evaluate.py predict --name full --model outputs/full/best
+python evaluate.py candidates --name full --model outputs/full/best
+python apply_helpers.py --name full
 ```
 
-The `table` step also needs run F's spellings (`gemma.tsv`). The script that collected them is not in this repository.
+The `table` step also needs LoRA's spellings (`gemma.tsv`). The script that collected them is not in this repository.
 
-Runs A to F use `train.py` (`python train.py --out outputs/C` is run C).
+Train LoRA again. Its generated pairs are already in `data/hi/generated/pairs.tsv`:
+
+```bash
+python -m translit.everyday                                 # everyday sentences from Wikipedia
+python train.py --out outputs/lora
+```
 
 ## Project structure
 
 ```
 HINGLISHIFY/
-├── prepare_g.py                1. Run G's 2.4 million rows
-├── train_g.py                  2. Run G's training: all layers, with checks and checkpoints
+├── prepare_g.py                1. Full's 2.4 million rows
+├── train_g.py                  2. Full's training: all layers, with checks and checkpoints
 ├── evaluate.py                 3. Answers, scores with intervals, and the report
 ├── apply_helpers.py            4. Adds the helpers to saved answers
 ├── chat.py                     5. The chat message tests
 ├── transliterate.py            6. The final system on any text
-├── make_pairs.py, train.py     Runs A to F: run C's extra pairs, and LoRA training
+├── make_pairs.py, train.py     LoRA's extra pairs, and its training
 │
 ├── translit/                   Code shared by the scripts above
 │   ├── normalize.py            All text cleaning, for training, inference and scoring
 │   ├── data.py                 Reads and splits Dakshina, and keeps held-out text out
-│   ├── simulate.py             Run G's simulated Roman spellings and its mix of rows
+│   ├── simulate.py             Full's simulated Roman spellings and its mix of rows
 │   ├── letters.py              Helper: the letter model
 │   ├── combine.py              Helpers, Gemma and word counts decide together
 │   ├── sounds.py               Checks that a Roman word sounds like its Hindi word
-│   ├── pairs.py                Chooses and filters run C's generated pairs
-│   ├── recipes.py              The training rows of runs A, B, C, E and F
-│   ├── shorten.py              Chat spellings, for runs E, F and G
-│   ├── everyday.py             Run F's everyday sentences
+│   ├── pairs.py                Chooses and filters LoRA's generated pairs
+│   ├── recipes.py              LoRA's training rows
+│   ├── shorten.py              Chat spellings, for both models
+│   ├── everyday.py             LoRA's everyday sentences
 │   ├── prompts.py              The prompt format
 │   ├── generate.py             Loads the model and generates answers
-│   ├── rerank.py               Chooses between answers with word counts (runs A to F)
+│   ├── rerank.py               Chooses between answers with word counts (LoRA)
 │   ├── metrics.py              Exact match, CER, WER and intervals
 │   └── baselines.py            Prompts for the original Gemma, and the dictionary baseline
 │
-├── data/hi/generated/pairs.tsv The generated pairs of run C (already made)
+├── data/hi/generated/pairs.tsv LoRA's generated pairs (already made)
 ├── chat_messages/              30 chat messages per direction, and 50 with slang, with expected answers
-├── notebooks/                  The executed training notebooks of runs C and F
+├── notebooks/                  The executed training notebook of LoRA
 │
 ├── huggingface/
 │   ├── model_card.md           The page of the published final model
@@ -407,14 +410,12 @@ HINGLISHIFY/
 │   └── space/                  The demo app
 │
 ├── results/
-│   ├── run-g/                  The final system: test, validation and chat reports, answers, training log
-│   ├── test/                   Test scores of run C and the original Gemma
-│   ├── validation/             Answers and report of runs A to D
-│   ├── chat/                   Run C's chat answers
-│   ├── run-e/, run-f/          Reports of runs E and F
+│   ├── hinglishify-gemma-3-1b-full/    Test, validation and chat reports, answers, training log
+│   ├── hinglishify-gemma-3-1b-lora/    Reports of LoRA
+│   ├── original-gemma/         Test scores of the original Gemma
 │   └── pair_review/            The 200 hand-labelled pairs
 │
-├── EXPERIMENTS.md              Runs A to G, and every problem we hit
+├── EXPERIMENTS.md              Both models in detail, and the problems we hit
 └── requirements.txt
 ```
 
@@ -425,7 +426,7 @@ HINGLISHIFY/
 
 ## What AI wrote
 
-I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle and Colab (Claude started run G on a rented A100 after I approved it), and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
+I used Claude (Claude Code) throughout. It wrote most of the code and the text in this repository. I proposed the 60 chat messages (edge cases) and their expected answers, and helped to read the results. I chose the direction at each step and the final model, ran the training and scoring on Kaggle and Colab (Claude started Full's training on a rented A100 after I approved it), and reviewed and manually labelled the 200 generated pairs by hand for back-transliteration.
 
 ## Data and licences
 

@@ -28,7 +28,7 @@ def edge_marks(tok):
 
 
 class NoRepeatedMarks(LogitsProcessor):
-    """Never write the same vowel sign or dot twice in a row. Run C got stuck and wrote one 424 times.
+    """Never write the same vowel sign or dot twice in a row. An earlier run got stuck and wrote one 424 times.
 
     Hindi never needs it, so a normal answer stays the same.
     """

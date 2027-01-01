@@ -1,7 +1,7 @@
-"""Make run C's extra Roman to Hindi pairs, in three steps. The result is already in data/hi/generated/pairs.tsv.
+"""Make the LoRA model's extra Roman to Hindi pairs, in three steps. The result is already in data/hi/generated/pairs.tsv.
 
 python make_pairs.py choose --count 26000                                       (real Hindi sentences with new words)
-python make_pairs.py romanise --adapter outputs/B/best --shard 0 --shards 2     (and --shard 1 on a second GPU)
+python make_pairs.py romanise --adapter EARLIER_LORA --shard 0 --shards 2     (and --shard 1 on a second GPU)
 python make_pairs.py finish                                                     (filter, and write 100 pairs to review)
 """
 import argparse

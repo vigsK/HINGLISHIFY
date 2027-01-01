@@ -1,10 +1,10 @@
-"""Make run G's training data.
+"""Make the training data of Hinglishify-Gemma-3-1B-Full.
 
 python prepare_g.py letters                             (CPU: the letter model spells Wikipedia's words)
 python prepare_g.py table                               (mixes human, letter-model and Gemma spellings into one table)
 python prepare_g.py shards --rows 2400000               (CPU: draws the training rows and turns them into tokens)
 
-"table" also needs data/hi/generated/g/gemma.tsv: run F's Roman spellings for Wikipedia's words, one word per line, as
+"table" also needs data/hi/generated/g/gemma.tsv: Hinglishify-Gemma-3-1B-LoRA's Roman spellings for Wikipedia's words, one word per line, as
 word, spelling, log(how often it was given), spelling, ... with tabs between. The script that collected them is not in this repository.
 """
 import argparse
@@ -43,7 +43,7 @@ def spell(word):
 
 
 def letters(a):
-    """Roman spellings for every word, letter by letter. Run G itself used a faster C++ version of the same kind of model."""
+    """Roman spellings for every word, letter by letter. The published model used a faster C++ version of the same kind of model."""
     global LETTERS
     LETTERS = Letters(human_words(a.data, "hi"))
     words = [w for w in load_counts(a.data, "hi") if len(w) <= 24][:a.limit or None]

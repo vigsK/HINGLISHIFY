@@ -1,7 +1,7 @@
-"""Use the final model, run G with its helpers, on any text. Hindi letters go to Roman, everything else goes to Hindi.
+"""Use Hinglishify-Gemma-3-1B-Full with its helpers on any text. Hindi letters go to Roman, everything else goes to Hindi.
 
 python transliterate.py "yr koi jugaad kr de" "नमस्ते दोस्त"                          (downloads the published model)
-python transliterate.py "yr koi jugaad kr de" --model google/gemma-3-1b-it --adapter outputs/C/best --counts data/hi/word_counts.json     (run C)
+python transliterate.py "yr koi jugaad kr de" --model google/gemma-3-1b-it --adapter outputs/lora/best --counts data/hi/word_counts.json     (the LoRA model)
 """
 import argparse
 import os
@@ -19,7 +19,7 @@ def direction_of(text):
 
 
 class Transliterator:
-    """A model and what helps it: the three helpers (run G), or only word counts for single Roman words (runs A to F)."""
+    """A model and what helps it: the three helpers (Full), or only word counts for single Roman words (LoRA)."""
 
     def __init__(self, model, adapter=None, counts=None, helpers=None):
         self.model, self.tok = load_model(model, adapter)
@@ -45,7 +45,7 @@ class Transliterator:
 
 
 def load_final(name=FINAL):
-    """Run G and its helpers, from a folder or from Hugging Face."""
+    """Hinglishify-Gemma-3-1B-Full and its helpers, from a folder or from Hugging Face."""
     from translit.combine import Combiner
     if not os.path.isdir(name):
         from huggingface_hub import snapshot_download
@@ -57,8 +57,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("text", nargs="+")
     p.add_argument("--model", default=FINAL)
-    p.add_argument("--adapter", help="LoRA weights of runs A to F")
-    p.add_argument("--counts", help="for runs A to F: the word counts file, made from Wikipedia text if it is missing")
+    p.add_argument("--adapter", help="LoRA weights, such as Hinglishify-Gemma-3-1B-LoRA's")
+    p.add_argument("--counts", help="for LoRA weights: the word counts file, made from Wikipedia text if it is missing")
     a = p.parse_args(argv)
     if a.adapter:
         transliterate = Transliterator(a.model, a.adapter, load_counts("data", "hi", a.counts))

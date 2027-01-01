@@ -19,7 +19,7 @@ class Row:
     kind: str       # "word" or "sent"
     source: str
     target: str
-    group: str = field(default="", compare=False)   # where run G's row comes from, such as "real r2n"
+    group: str = field(default="", compare=False)   # where the Full model's row comes from, such as "real r2n"
 
 
 @dataclass(frozen=True)

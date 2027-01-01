@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# data: only run C's generated pairs are in Git. The README says how to download the rest
+# data: only the generated pairs are in Git. The README says how to download the rest
 data/*
 !data/hi/
 data/hi/*

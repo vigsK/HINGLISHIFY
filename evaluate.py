@@ -1,10 +1,10 @@
 """Score models on validation (default), on validation sentences with shortened spellings (short), or on test.
 
 python evaluate.py predict --name original-few --prompt few
-python evaluate.py predict --name run-c --adapter outputs/C/best
-python evaluate.py candidates --name run-c --adapter outputs/C/best     (top answers for single Roman words)
-python evaluate.py rerank --name run-c                                  (choose between them with word counts)
-python evaluate.py report --compare run-c-final run-a                   (needs no GPU)
+python evaluate.py predict --name full --model outputs/full/best
+python evaluate.py candidates --name full --model outputs/full/best     (top answers for single Roman words)
+python evaluate.py rerank --name full                                   (choose between them with word counts)
+python evaluate.py report --compare full-helpers lora-final              (needs no GPU)
 """
 import argparse
 import difflib
@@ -176,13 +176,13 @@ def report(a):
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("command", choices=["predict", "candidates", "rerank", "report"])
-    p.add_argument("--name", default="run-c")
+    p.add_argument("--name", default="full")
     p.add_argument("--prompt", choices=["tuned", "zero", "few", "dictionary"], default="tuned")
     p.add_argument("--model", default="google/gemma-3-1b-it")
     p.add_argument("--adapter")
     p.add_argument("--data", default="data")
     p.add_argument("--split", choices=["val", "short", "test"], default="val")
-    p.add_argument("--out", default="results/validation")
+    p.add_argument("--out", default="results/hinglishify-gemma-3-1b-full")
     p.add_argument("--batch", type=int, default=32)
     p.add_argument("--counts", help="word counts file (default: made from the Wikipedia training text)")
     p.add_argument("--limit", type=int, default=0, help="items per group, for a quick check")

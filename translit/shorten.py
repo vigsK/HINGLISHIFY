@@ -13,7 +13,7 @@ from .normalize import score_view
 # Very common words that people shorten in their own way. All other words follow the rules in drop_letters().
 COMMON = {"है": ["h"], "हैं": ["h"], "हूँ": ["hu"], "हूं": ["hu"], "नहीं": ["nhi", "ni"], "में": ["me", "m"], "मैं": ["me", "m"],
           "बहुत": ["bht", "bhot"], "ठीक": ["thik", "tk"], "क्यों": ["kyu"], "के": ["k"]}
-# Run F also gets these. They are separate, so run E's shortened validation set stays the same.
+# The training data also gets these. They are separate, so the shortened validation set stays the same.
 MORE = COMMON | {"बहुत": ["bht", "bhot", "bhut"], "क्यों": ["kyu", "q"], "कुछ": ["kch", "kuch"], "अभी": ["abi", "abhi"], "मुझे": ["mjhe", "mje"],
                  "तुझे": ["tjhe", "tje"], "तुम": ["tm", "tum"], "तुम्हें": ["tmhe", "tumhe"], "हाँ": ["ha", "hn"], "हां": ["ha", "hn"],
                  "यार": ["yr", "yaar"], "और": ["or", "aur"], "भी": ["bi", "b"]}

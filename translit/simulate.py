@@ -1,4 +1,4 @@
-"""Run G's data: all of Dakshina's Wikipedia training text, with simulated Roman spellings.
+"""The Full model's data: all of Dakshina's Wikipedia training text, with simulated Roman spellings.
 
 Real Hindi sentences are easy to find. People's Roman spellings of them are not. So every Hindi word gets a list of likely
 spellings (the ones people wrote come first), and each time a sentence is used, every word draws one of them.

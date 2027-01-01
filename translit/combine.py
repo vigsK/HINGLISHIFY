@@ -23,7 +23,7 @@ from .normalize import clean_native, clean_roman, score_view
 from .rerank import load_counts
 from .sounds import consonants
 
-# How much the letters, Gemma and the counts matter. Chosen by trying several values on run F's validation answers.
+# How much the letters, Gemma and the counts matter. Chosen by trying several values on the LoRA model's validation answers.
 WEIGHTS = {("r2n", "sent"): (0.5, 0.65, 0.5), ("r2n", "word"): (0.5, 0.65, 0.5), ("n2r", "sent"): (1.0, 0.65, 0.3), ("n2r", "word"): (1.0, 0.65, 0.3)}
 BEAM = 24                   # partial sentences to keep
 CHOICES = 20                # answers to try for each word
