@@ -41,8 +41,6 @@ flowchart TB
 
 ![Comparison Benchmark](results/test-scores.png)
 
-- **Why LoRA is the final model:** it is small enough to train on one free GPU, as the assignment suggests. Full scores higher, but it was trained on an A100.
-
 **Compared with industry models**
 
 ![Published scores of other models on Roman to Hindi words](results/industry-comparison.png)
@@ -68,7 +66,7 @@ Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, �
 
 </details>
 
-- **Scoring:** any romanization that Dakshina lists is correct; capitals and punctuation are ignored.
+- **Scoring:** any romanization that Dakshina lists is correct, capitals and punctuation are not taken into account.
 - **Test set:** never used for training or settings.
 - **Helpers:** a letter model and word counts, used with Full. On validation they help LoRA too, but that was never scored on the test set.
 - **Reports:** [LoRA (final)](results/hinglishify-gemma-3-1b-lora/test-report.md), [Full](results/hinglishify-gemma-3-1b-full/test-report.md), [original Gemma](results/original-gemma/test-report.md).
@@ -162,7 +160,7 @@ Counted on Full + helpers' validation answers. LoRA makes more errors, mostly on
 | **English words written by sound** | कंज्यूमर → `kanjumor`, not `consumer` |
 
 
-Some "errors" are fair: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
+Some "errors" are managable: `orlando` → ऑरलैंडो, where Dakshina has only ओरलैंडो.
 
 ## Future steps
 
