@@ -234,6 +234,7 @@ The same Full model in four number formats, on dev data and one L4 GPU. Scores a
 - **Our rule, set before the run:** the 95% interval of every change must stay within 1 point, with and without the helpers. 16-bit and 8-bit pass. 4-bit just misses: without helpers, Hindi → Roman words fall from 73.3 to 72.2 (interval −1.9 to −0.3).
 - **The final system stays in 32-bit:** it was the fastest here, and the test scores were measured with it.
 - **Do not compare these word scores with the tables above.** They cover more dev words (2,320 Roman and 2,500 Hindi), and the helpers' weights for single Roman words were chosen again on 1,000 other dev words.
+- **Run it again:** [optimisation_test.ipynb](notebooks/optimisation_test.ipynb), on a Colab L4. It needs access to our private checkpoint repo. The numbers above come from an earlier version of this notebook, with the same test.
 
 ## Real chat text
 
@@ -381,7 +382,8 @@ HINGLISHIFY/
 ├── apply_helpers.py            4. Adds the helpers to saved answers
 ├── chat.py                     5. The chat message tests
 ├── transliterate.py            6. The final system on any text
-├── make_pairs.py, train.py     LoRA's extra pairs, and its training
+├── make_pairs.py               LoRA's extra training pairs
+├── train.py                    LoRA's training
 │
 ├── translit/                   Code shared by the scripts above
 │   ├── normalize.py            All text cleaning, for training, inference and scoring
@@ -402,16 +404,19 @@ HINGLISHIFY/
 │
 ├── data/hi/generated/pairs.tsv LoRA's generated pairs (already made)
 ├── chat_messages/              30 chat messages per direction, and 50 with slang, with expected answers
-├── notebooks/                  The executed training notebook of LoRA
+├── notebooks/
+│   ├── hinglishify-gemma-3-1b-lora.ipynb   LoRA's training, as it ran
+│   └── optimisation_test.ipynb             Full in 16-bit, 8-bit and 4-bit: accuracy, size and speed
 │
 ├── huggingface/
-│   ├── model_card.md           The page of the published final model
-│   ├── publish.py              Builds the model page and the demo, checks them, and uploads
+│   ├── model_card.md           The page of Hinglishify-Gemma-3-1B-Full
+│   ├── model_card_lora.md      The page of Hinglishify-Gemma-3-1B-LoRA
+│   ├── publish.py              Builds Full's page and the demo, checks them, and uploads
 │   └── space/                  The demo app
 │
 ├── results/
-│   ├── hinglishify-gemma-3-1b-full/    Test, validation and chat reports, answers, training log
-│   ├── hinglishify-gemma-3-1b-lora/    Reports of LoRA
+│   ├── hinglishify-gemma-3-1b-full/   Full: test, validation and chat reports, answers, training log
+│   ├── hinglishify-gemma-3-1b-lora/   LoRA: test, validation and chat reports
 │   ├── original-gemma/         Test scores of the original Gemma
 │   └── pair_review/            The 200 hand-labelled pairs
 │
