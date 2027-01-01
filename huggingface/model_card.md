@@ -12,7 +12,9 @@ tags:
 - hinglish
 ---
 
-# HINGLISHIFY: Roman ↔ Hindi transliteration, final model
+# Hinglishify-Gemma-3-1B-Full
+
+**Roman ↔ Hindi transliteration**
 
 One small model that writes Hindi in Roman letters and Roman letters in Hindi. It changes the letters, not the language: it does not translate.
 
@@ -21,7 +23,7 @@ One small model that writes Hindi in Roman letters and Roman letters in Hindi. I
 | `yr koi jugaad kr de, kl tk chahiye` | यार कोई जुगाड़ कर दे, कल तक चाहिए |
 | मुझे कुछ समझ नहीं आ रहा | `mujhe kuch samajh nahi aa raha` |
 
-This is run G of the project: `google/gemma-3-1b-it`, fully fine-tuned on 2.4 million rows made from the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina). It is a complete model, so you do not need the original Gemma. The **final system** is this model with two small helpers, a letter model and word counts, whose files are also here.
+This is the final model of the HINGLISHIFY project (run G in its experiment log): `google/gemma-3-1b-it`, fully fine-tuned on 2.4 million rows made from the Hindi part of [Dakshina](https://github.com/google-research-datasets/dakshina). It is a complete model, so you do not need the original Gemma. The **final system** is this model with two small helpers, a letter model and word counts, whose files are also here.
 
 - **Try it:** [demo](https://huggingface.co/spaces/kv590/hinglishify)
 - **Code, training and evaluation:** [GitHub](https://github.com/vigsK/hinglishify)
@@ -66,7 +68,7 @@ Dakshina's Hindi test set, all 16,942 questions. Capitals and punctuation are ig
 | | Character error rate ↓ | 56.4 | 8.3 | 6.5 | **6.2** |
 
 - [Run C](https://huggingface.co/vigsK/hinglishify-gemma-3-1b) was the final model before. Its scores include word counts for single Roman words.
-- The final system was chosen on validation, and run G was scored on the test set once. The test scores of earlier runs were known when run G was designed, but no test data was used for training or for any setting.
+- The final system was chosen on validation, and this model was scored on the test set once. The test scores of earlier runs were known when it was designed, but no test data was used for training or for any setting.
 - The helpers' word list comes from Wikipedia text and knows almost all of the test's Hindi words, though not their Roman spellings.
 
 | Chat messages, word error rate ↓ | Run C | This model alone | With helpers |
