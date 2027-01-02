@@ -1,6 +1,6 @@
 """Let the letter model and the word counts (translit/combine.py) improve a model's saved answers. Needs no GPU.
 
-python apply_helpers.py --name full --split val --out results/hinglishify-gemma-3-1b-full
+python apply_helpers.py --name extended --split val --out results/hinglishify-gemma-3-1b-extended
 
 Reads {split}-{name}.jsonl, and the top answers for single Roman words if they were saved. Writes {split}-{name}-helpers.jsonl.
 """
@@ -22,10 +22,10 @@ def answer(item):
 def main(argv=None):
     global COMBINE, GUESSES
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--name", default="full")
+    p.add_argument("--name", default="extended")
     p.add_argument("--split", choices=["val", "short", "test"], default="val")
     p.add_argument("--data", default="data")
-    p.add_argument("--out", default="results/hinglishify-gemma-3-1b-full")
+    p.add_argument("--out", default="results/hinglishify-gemma-3-1b-extended")
     p.add_argument("--limit", type=int, default=0, help="items per group, for a quick check")
     p.add_argument("--workers", type=int, default=3)
     a = p.parse_args(argv)

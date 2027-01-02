@@ -1,4 +1,4 @@
-"""Train Hinglishify-Gemma-3-1B-Full on the shards made by prepare_g.py.
+"""Train Hinglishify-Gemma-3-1B-Extended on the shards made by prepare_g.py.
 
 python train_g.py --shards outputs/g-data --out outputs/G
 python train_g.py --shards outputs/g-data --out outputs/G --resume          (continue after a crash)
@@ -222,7 +222,7 @@ def upload(repo, path, target):
     """A network problem must not stop the training."""
     try:
         send, kind = (HfApi().upload_folder, "folder_path") if Path(path).is_dir() else (HfApi().upload_file, "path_or_fileobj")
-        send(repo_id=repo, path_in_repo=target, commit_message=f"Full: {target}", **{kind: str(path)})
+        send(repo_id=repo, path_in_repo=target, commit_message=f"Extended: {target}", **{kind: str(path)})
     except Exception as e:
         print(f"WARNING upload of {path} failed: {str(e)[:300]}", flush=True)
 

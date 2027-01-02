@@ -1,9 +1,9 @@
 """Test a model on chat messages, in both directions.
 
 python chat.py predict --out outputs/chat-lora      (the final model, Hinglishify-Gemma-3-1B-LoRA)
-python chat.py predict --model vigsK/hinglishify-gemma-3-1b-full --out results/hinglishify-gemma-3-1b-full/chat      (Full with its helpers)
+python chat.py predict --model vigsK/hinglishify-gemma-3-1b-extended --out results/hinglishify-gemma-3-1b-extended/chat      (Extended with its helpers)
 python chat.py predict --adapter outputs/lora/best --out outputs/chat-lora         (your own LoRA training)
-python chat.py report --out results/hinglishify-gemma-3-1b-full/chat       (scores the saved answers, needs no GPU)
+python chat.py report --out results/hinglishify-gemma-3-1b-extended/chat       (scores the saved answers, needs no GPU)
 
 Roman to Hindi: each message is tried as typed ("kl mil rhe h") and with clean spelling ("kal mil rahe hain").
 If only the clean one is right, the short spelling caused the mistake.

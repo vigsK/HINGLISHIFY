@@ -1,4 +1,4 @@
-"""Build the public page of Hinglishify-Gemma-3-1B-Full and the demo. Nothing is uploaded without --upload.
+"""Build the public page of Hinglishify-Gemma-3-1B-Extended and the demo. Nothing is uploaded without --upload.
 
 python huggingface/publish.py model                 (needs HF_TOKEN, Dakshina, see the README and a GPU, or 10 GB of memory)
 python huggingface/publish.py space                 (needs nothing)
@@ -26,7 +26,7 @@ TERMS = "https://gemma.ai/resources/terms/"
 NOTICE = "Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms\n"
 OLDER = ["vigsK/hinglishify-gemma-3-1b", "vigsK/hinglishify-gemma-3-1b-chat"]     # the earlier models
 FINAL = "vigsK/hinglishify-gemma-3-1b-lora"
-REPOS = {"model": "vigsK/hinglishify-gemma-3-1b-full", "space": "kv590/hinglishify"}
+REPOS = {"model": "vigsK/hinglishify-gemma-3-1b-extended", "space": "kv590/hinglishify"}
 
 
 def download_final(out):
@@ -60,7 +60,7 @@ def check(out):
     from chat import hindi_view, load_messages
     from transliterate import load_final
     rows = load_messages(ROOT / "chat_messages/roman_to_hindi.csv", "hindi", hindi_view)
-    lines = (ROOT / "results/hinglishify-gemma-3-1b-full/chat/roman_to_hindi.jsonl").read_text(encoding="utf-8").splitlines()
+    lines = (ROOT / "results/hinglishify-gemma-3-1b-extended/chat/roman_to_hindi.jsonl").read_text(encoding="utf-8").splitlines()
     saved, model = {x["id"]: x["raw"] for x in map(json.loads, lines)}, load_final(str(out))
     same = sum(model(r[version]) == saved[f"{r['id']}-{version}"] for r in rows for version in ("typed", "clean"))
     print(f"same answer as saved: {same} of {2 * len(rows)} (two kinds of GPU can differ on a few)", flush=True)
@@ -144,6 +144,7 @@ def main(argv=None):
         {"model": build_model, "space": build_space}[a.kind](out)
     if a.kind == "model":
         shutil.copy(HERE / "model_card.md", out / "README.md")
+        shutil.copy(HERE / "extended-architecture.png", out)       # the diagram on the page
     print("ready:", out)
     if a.upload:
         upload(a.kind, out, a.public)

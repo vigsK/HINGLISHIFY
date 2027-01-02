@@ -1,7 +1,7 @@
 """Use the final model, Hinglishify-Gemma-3-1B-LoRA, on any text. Hindi letters go to Roman, everything else goes to Hindi.
 
 python transliterate.py "yr koi jugaad kr de" "नमस्ते दोस्त"                          (downloads the final model)
-python transliterate.py "yr koi jugaad kr de" --model vigsK/hinglishify-gemma-3-1b-full                 (the Full model and its helpers)
+python transliterate.py "yr koi jugaad kr de" --model vigsK/hinglishify-gemma-3-1b-extended                 (the Extended model and its helpers)
 python transliterate.py "yr koi jugaad kr de" --model google/gemma-3-1b-it --adapter outputs/lora/best --counts data/hi/word_counts.json     (your own LoRA training)
 """
 import argparse
@@ -13,7 +13,7 @@ from translit.normalize import clean_native, clean_roman, first_line
 from translit.rerank import BEAMS, FINAL_WEIGHT, load_counts, pick
 
 FINAL = "vigsK/hinglishify-gemma-3-1b-lora"
-FULL = "vigsK/hinglishify-gemma-3-1b-full"
+EXTENDED = "vigsK/hinglishify-gemma-3-1b-extended"
 
 
 def direction_of(text):
@@ -21,7 +21,7 @@ def direction_of(text):
 
 
 class Transliterator:
-    """A model and what helps it: the three helpers (Full), or only word counts for single Roman words (LoRA)."""
+    """A model and what helps it: the three helpers (Extended), or only word counts for single Roman words (LoRA)."""
 
     def __init__(self, model, adapter=None, counts=None, helpers=None):
         self.model, self.tok = load_model(model, adapter)
@@ -47,7 +47,7 @@ class Transliterator:
 
 
 def load_final(name=FINAL):
-    """A published model and what helps it, from a folder or from Hugging Face. Only Full's files include the helpers."""
+    """A published model and what helps it, from a folder or from Hugging Face. Only Extended's files include the helpers."""
     if not os.path.isdir(name):
         from huggingface_hub import snapshot_download
         name = snapshot_download(name)

@@ -8,7 +8,7 @@ yr koi jugaad kr de, kl tk chahiye   →   यार कोई जुगाड�
 ```
 
 - **Final model:** [Hinglishify-Gemma-3-1B-LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) (LoRA finetuning on Colab L4 and T4)
-- **Extended version:** [Hinglishify-Gemma-3-1B-Full](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-full) (full finetuning on an A100; scores higher)
+- **Extended version:** [Hinglishify-Gemma-3-1B-Extended](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-extended) (full finetuning on an A100; scores higher)
 - **Demo:** [Hugging Face Space](https://huggingface.co/spaces/kv590/hinglishify) 
 - **Data:** [Dakshina](https://github.com/google-research-datasets/dakshina) (hindi only)
 
@@ -51,7 +51,7 @@ flowchart LR
 <details>
 <summary><b>All metrics</b></summary>
 
-| | Metric | Original Gemma, no examples | Original Gemma, 5 examples | LoRA alone | **LoRA + word counts (final)** | Full alone | Full + helpers |
+| | Metric | Original Gemma, no examples | Original Gemma, 5 examples | LoRA alone | **LoRA + word counts (final)** | Extended alone | Extended + helpers |
 |---|---|---|---|---|---|---|---|
 | Roman → Hindi words | Exact match ↑ | 6.9 | 11.7 | 36.3 | **47.7** | 46.1 | 65.8 |
 | | CER ↓ | 62.2 | 47.9 | 22.6 | **19.3** | 15.8 | 9.8 |
@@ -68,10 +68,10 @@ Dakshina's Hindi test set, 16,942 questions, in percent. ↑ higher is better, �
 
 - **Scoring:** any romanization that Dakshina lists is correct, capitals and punctuation are not taken into account.
 - **Test set:** never used for training or settings.
-- **Helpers:** a letter model and word counts, used with Full. On validation they help LoRA too, but that was never scored on the test set.
-- **Reports:** [LoRA (final)](results/hinglishify-gemma-3-1b-lora/test-report.md), [Full](results/hinglishify-gemma-3-1b-full/test-report.md), [original Gemma](results/original-gemma/test-report.md).
+- **Helpers:** a letter model and word counts, used with Extended. On validation they help LoRA too, but that was never scored on the test set.
+- **Reports:** [LoRA (final)](results/hinglishify-gemma-3-1b-lora/test-report.md), [Extended](results/hinglishify-gemma-3-1b-extended/test-report.md), [original Gemma](results/original-gemma/test-report.md).
 
-**Optimised (quantised) versions of Full**
+**Optimised (quantised) versions of Extended**
 
 | Version | Weights ↓ | Words, exact match ↑ | Sentences, WER ↓ |
 |---|---|---|---|
@@ -97,11 +97,11 @@ LoRA's training rows, about 123,000 per epoch:
 
 - take real Hindi sentences from Wikipedia and give every word a likely Roman spelling.
 - words from the train split, sentences from the dev split, with 500 held out for validation.
-- For Full, a letter model and word counts correct Gemma's words.
+- For Extended, a letter model and word counts correct Gemma's words.
 
 **Hyperparameters**
 
-| | LoRA (final) | Full |
+| | LoRA (final) | Extended |
 |---|---|---|
 | Method | LoRA: rank 32, alpha 64, dropout 0.1 | Full fine-tuning, token embeddings frozen |
 | Training examples | About 123,000 per epoch | 2,399,748 |
@@ -111,7 +111,7 @@ LoRA's training rows, about 123,000 per epoch:
 
 ## Chat text scenario
 
-| Roman → Hindi, WER ↓ | LoRA (final) | Full alone | Full + helpers |
+| Roman → Hindi, WER ↓ | LoRA (final) | Extended alone | Extended + helpers |
 |---|---|---|---|
 | 30 messages as typed: `kl mil rhe h kya bro, 5 bje?` | 16.8 | **10.4** | 14.4 |
 | Fully right | 8 | **12** | 11 |
@@ -119,21 +119,21 @@ LoRA's training rows, about 123,000 per epoch:
 | 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
 | Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
 
-- LoRA reads many short forms, and Full does better, but neither is optimal yet
+- LoRA reads many short forms, and Extended does better, but neither is optimal yet
 -  The original dataset lacked this kind of text, so we had to augment the existing data
-- **Helpers:** made Full's results worse, because they don't know slang and sometimes change a right answer
+- **Helpers:** made Extended's results worse, because they don't know slang and sometimes change a right answer
 
-**Where Full breaks, and the fix**
+**Where Extended breaks, and the fix**
 
 - **Abbreviations:** `500 rs` → 500 रूस, not रुपये. *Add spelling rules.*
 - **English words:** `exam` → एकं, not एग्जाम. *Add training pairs.*
 - **Ambiguous spellings:** `kha h tu?` → कहा है तू, not कहाँ. *Train on real chats.*
 
-Scores: [LoRA (final)](results/hinglishify-gemma-3-1b-lora/report.md). Every answer of Full: [with helpers](results/hinglishify-gemma-3-1b-full/chat/roman_to_hindi.md), [without helpers](results/hinglishify-gemma-3-1b-full/chat-without-helpers/roman_to_hindi.md), [slang](results/hinglishify-gemma-3-1b-full/slang/roman_to_hindi.md).
+Scores: [LoRA (final)](results/hinglishify-gemma-3-1b-lora/report.md). Every answer of Extended: [with helpers](results/hinglishify-gemma-3-1b-extended/chat/roman_to_hindi.md), [without helpers](results/hinglishify-gemma-3-1b-extended/chat-without-helpers/roman_to_hindi.md), [slang](results/hinglishify-gemma-3-1b-extended/slang/roman_to_hindi.md).
 
 ## Common errors and limitations
 
-Counted on the validation answers of Full + helpers: 184 errors for Roman → Hindi and 125 for Hindi → Roman. LoRA makes more errors, also mostly on new words. The types below overlap.
+Counted on the validation answers of Extended + helpers: 184 errors for Roman → Hindi and 125 for Hindi → Roman. LoRA makes more errors, also mostly on new words. The types below overlap.
 
 - **New words**, not in Dakshina's training pairs (170 of 184, 108 of 125): `vyakhakar` → व्याखाकर, not व्याख्याकार
 - **One character off** (107 of 184, 80 of 125): गलतफहमी → `galatefahmi`, not `galatfahmi`
@@ -158,8 +158,8 @@ Some "errors" are manageable: `orlando` → ऑरलैंडो, where Dakshin
 
 ```
 hinglishify/
-├── prepare_g.py                  Full: training data
-├── train_g.py                    Full: training
+├── prepare_g.py                  Extended: training data
+├── train_g.py                    Extended: training
 ├── make_pairs.py                 LoRA: extra training pairs
 ├── train.py                      LoRA: training
 ├── transliterate.py              Inference on any text
@@ -175,12 +175,12 @@ hinglishify/
 │   ├── hinglishify-gemma-3-1b-lora.ipynb
 │   └── optimisation_test.ipynb   16-bit, 8-bit and 4-bit versions
 ├── huggingface/
-│   ├── model_card.md             Full's page
+│   ├── model_card.md             Extended's page
 │   ├── model_card_lora.md        LoRA's page (final model)
 │   ├── publish.py                Uploads the model and the demo
 │   └── space/                    Demo app
 ├── results/
-│   ├── hinglishify-gemma-3-1b-full/
+│   ├── hinglishify-gemma-3-1b-extended/
 │   ├── hinglishify-gemma-3-1b-lora/
 │   ├── original-gemma/
 │   └── pair_review/              200 hand-labelled pairs

@@ -1,4 +1,4 @@
-"""Make the training data of Hinglishify-Gemma-3-1B-Full.
+"""Make the training data of Hinglishify-Gemma-3-1B-Extended.
 
 python prepare_g.py letters                             (CPU: the letter model spells Wikipedia's words)
 python prepare_g.py table                               (mixes human, letter-model and Gemma spellings into one table)

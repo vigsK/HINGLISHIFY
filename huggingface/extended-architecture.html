@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- Source of extended-architecture.png, the diagram on Extended's model page. Numbers: train_g.py, prepare_g.py, training-log.jsonl and the model's config.json.
+     To draw it again: open it in headless Chrome with a 1240 px wide window at 2x scale and take a screenshot. -->
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1240px;padding:28px;background:#fff;color:#0f172a;font:18px/1.35 "Helvetica Neue",Arial,sans-serif}
+section{border:1.5px solid #cbd5e1;border-radius:14px;padding:20px 22px;background:#f8fafc}
+h2{font-size:21px;margin-bottom:14px}
+h2 i{font-style:normal;color:#64748b;font-weight:400;font-size:17px;margin-left:8px}
+.row{display:flex;align-items:stretch}
+.box{flex:1;background:#fff;border:1.5px solid #94a3b8;border-radius:10px;padding:12px 14px}
+.box b,.item b{display:block;font-size:18px;margin-bottom:3px}
+.box span,.item span{color:#475569;font-size:16px;display:block}
+.data{background:#dbeafe;border-color:#2563eb}.held{background:#fef3c7;border-color:#d97706}
+.frozen{background:#e2e8f0;border-color:#64748b;border-style:dashed}.train{background:#dcfce7;border-color:#16a34a}
+.r{flex:0 0 34px;display:flex;align-items:center;justify-content:center;color:#475569;font-size:24px}
+.d{text-align:center;color:#475569;font-size:20px;line-height:26px}
+.bar{display:flex;height:40px;border-radius:8px;overflow:hidden;margin:6px 0 8px}
+.bar div{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;border-right:2px solid #fff}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:16px;color:#334155}
+.key i,.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.leg{display:flex;gap:24px;font-size:16px;color:#334155;margin-bottom:12px}
+.leg i{border:1.5px solid}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.layer{border:2px solid #16a34a;border-radius:12px;padding:12px;background:#f0fdf4}
+.layer .t{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:8px}
+.layer .t span{font-weight:400;color:#475569;font-size:16px}
+.chip{background:#fff;border:1.5px solid #86efac;border-radius:8px;padding:6px 10px;font-size:16px;text-align:center}
+.chip.m{background:#dcfce7;border-color:#16a34a}.chip.m b{font-size:17px}
+.chip small{display:block;font-size:15px;color:#475569}
+.g{height:6px}
+.add{font-size:15px;color:#475569;text-align:center;margin:4px 0}
+.gap{text-align:center;color:#475569;font-size:24px;line-height:34px}
+svg text{font-size:15px;fill:#475569}
+</style>
+
+<section>
+  <h2>1. Training data <i>2,399,748 rows, read once</i></h2>
+  <div class="row">
+    <div class="box data"><b>Dakshina Hindi</b><span>Wikipedia sentences</span><span>Word lists (train)</span><span>Sentence pairs (dev)</span></div><div class="r">→</div>
+    <div class="box"><b>Spelling table</b><span>Likely Roman spellings of each word, from people, a letter model and LoRA</span></div><div class="r">→</div>
+    <div class="box"><b>Row generator</b><span>Draws one spelling per word; shortens some: <br>dekh → dkh</span></div><div class="r">→</div>
+    <div class="box held"><b>Leak check</b><span>Blocks held-out words and sentences*</span></div><div class="r">→</div>
+    <div class="box"><b>Tokens</b><span>48 shards; 10% of question words cut in two</span></div>
+  </div>
+  <div style="margin-top:14px;font-weight:700">What the rows contain</div>
+  <div class="bar">
+    <div style="width:37.3%;background:#93c5fd">37%</div><div style="width:15.9%;background:#60a5fa">16%</div><div style="width:14.5%;background:#bfdbfe">14%</div>
+    <div style="width:12.9%;background:#fdba74">13%</div><div style="width:10.1%;background:#fed7aa">10%</div><div style="width:9.3%;background:#86efac;border:0">9%</div>
+  </div>
+  <div class="key">
+    <span><i style="background:#93c5fd"></i>Simulated, Roman → Hindi</span><span><i style="background:#60a5fa"></i>Same, chat spelling</span><span><i style="background:#bfdbfe"></i>Simulated, Hindi → Roman</span>
+    <span><i style="background:#fdba74"></i>Words, Roman → Hindi</span><span><i style="background:#fed7aa"></i>Words, Hindi → Roman</span><span><i style="background:#86efac"></i>Real sentence pairs</span>
+  </div>
+</section>
+<div class="gap">↓</div>
+
+<div class="cols">
+<section>
+  <h2>2. Gemma 3 1B <i>1.0B weights, 698M trained</i></h2>
+  <div class="leg"><span><i style="background:#dcfce7;border-color:#16a34a"></i>Trained</span><span><i style="background:#e2e8f0;border-color:#64748b"></i>Frozen</span></div>
+  <div class="box frozen"><b>Token embedding</b><span>262,144 pieces × 1,152 (302M)</span></div>
+  <div class="d">↓</div>
+  <div class="layer">
+    <div class="t">Decoder layer × 26 <span>26.8M each</span></div>
+    <div class="chip">RMSNorm</div><div class="g"></div>
+    <div class="chip m"><b>Self-attention</b><small>4 query heads, 1 shared key/value head, RoPE</small><small>Window of 512 tokens; every 6th layer sees all</small></div><div class="g"></div>
+    <div class="chip">RMSNorm</div>
+    <div class="add">⊕ residual connection</div>
+    <div class="chip">RMSNorm</div><div class="g"></div>
+    <div class="chip m"><b>Feed-forward (GeGLU)</b><small>1,152 → 6,912 → 1,152</small></div><div class="g"></div>
+    <div class="chip">RMSNorm</div>
+    <div class="add" style="margin-bottom:0">⊕ residual connection</div>
+  </div>
+  <div class="d">↓</div>
+  <div class="box train"><b style="margin:0">Final RMSNorm</b></div>
+  <div class="d">↓</div>
+  <div class="box frozen"><b>Output layer</b><span>Same table as the token embedding</span></div>
+</section>
+
+<section>
+  <h2>3. Training <i>7,513 steps, 3 h 24 min, one A100</i></h2>
+  <div class="box"><b>Batch of 16,384 tokens</b><span>About 320 rows, similar lengths together</span></div>
+  <div class="d">↓</div>
+  <div class="box"><b>Pieces of up to 4,096 tokens</b><span>Their gradients are added up. Runs in bf16; weights stay in fp32</span></div>
+  <div class="d">↓</div>
+  <div class="box"><b>Loss on the answer only</b><span>Cross-entropy in fp32; the prompt is ignored</span></div>
+  <div class="d">↓</div>
+  <div class="box"><b>AdamW update</b><span>Gradients clipped at 1.0, weight decay 0.01</span>
+    <svg width="490" height="92" style="display:block;margin-top:6px"><polyline points="10,68 29,16 480,68" fill="none" stroke="#16a34a" stroke-width="3"/><line x1="10" y1="68" x2="480" y2="68" stroke="#94a3b8"/>
+    <text x="62" y="13">Learning rate peaks at 1e-4 (step 300)</text><text x="10" y="86">0</text><text x="480" y="86" text-anchor="end">falls to 0 at the end</text></svg>
+  </div>
+  <div class="d">↓ <span style="font-size:16px">every 25 minutes</span></div>
+  <div class="box held"><b>Validation check</b><span>1,300 held-out questions, mean character error rate (%)</span>
+    <svg id="c" width="490" height="150" style="display:block;margin-top:6px"></svg>
+  </div>
+</section>
+</div>
+<div class="gap">↓</div>
+
+<section>
+  <h2>4. Use <i>best checkpoint, step 6,606</i></h2>
+  <div class="row">
+    <div class="box data"><b>Question</b><span>Roman to Hindi: kal milte hain</span></div><div class="r">→</div>
+    <div class="box train"><b>Fine-tuned Gemma</b><span>Works alone; best for chat text</span></div><div class="r">→</div>
+    <div class="box"><b>Helpers (optional)</b><span>Letter model and word counts check each word</span></div><div class="r">→</div>
+    <div class="box data"><b>Answer</b><span>Hindi or Roman text</span></div>
+  </div>
+</section>
+<p style="font-size:15px;color:#64748b;margin-top:12px">* Dev and test words are blocked unless Dakshina's own training sentences contain them. Validation and test sentences are never used.</p>
+<script>
+const P=[[948,10.66],[1894,8.03],[2838,7.92],[3787,7.38],[4725,7.12],[5663,6.78],[6606,6.64],[7513,6.65]];
+const x=s=>14+s/7513*446,y=v=>112-(v-6)/5*92;
+let h='<line x1="14" y1="122" x2="480" y2="122" stroke="#94a3b8"/><polyline fill="none" stroke="#d97706" stroke-width="3" points="'+P.map(p=>x(p[0])+','+y(p[1])).join(' ')+'"/>';
+P.forEach((p,i)=>{const b=i==6;h+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${b?7:4.5}" fill="${b?'#16a34a':'#d97706'}"/>`});
+h+=`<text x="${x(948)+12}" y="${y(10.66)+6}">10.66</text><text x="${x(6606)}" y="${y(6.64)-14}" text-anchor="middle" style="font-weight:700;fill:#166534">6.64, best</text><text x="${x(948)}" y="142" text-anchor="middle">step 948</text><text x="${x(6606)}" y="142" text-anchor="middle">6,606</text>`;
+c.innerHTML=h;
+</script>
