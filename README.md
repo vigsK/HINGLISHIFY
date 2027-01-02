@@ -111,13 +111,8 @@ LoRA's training rows, about 123,000 per epoch:
 
 ## Chat text scenario
 
-| Roman → Hindi, WER ↓ | LoRA (final) | Extended alone | Extended + helpers |
-|---|---|---|---|
-| 30 messages as typed: `kl mil rhe h kya bro, 5 bje?` | 16.8 | **10.4** | 14.4 |
-| Fully right | 8 | **12** | 11 |
-| The same messages, clean spelling | 10.4 | **5.4** | 6.9 |
-| 50 slang and very short messages | 19.8 | **12.8** | 15.5 |
-| Validation sentences, shortened by our rules | 17.8 | 9.8 | **9.5** |
+On 30 chat messages like `kl mil rhe h kya bro, 5 bje?`, the word error rate (lower is better) is 16.8 for LoRA, **10.4** for Extended and 14.4 for Extended + helpers.
+With clean spelling, the same messages drop to 10.4, **5.4** and 6.9.
 
 - LoRA reads many short forms, and Extended does better, but neither is optimal yet
 -  The original dataset lacked this kind of text, so we had to augment the existing data
