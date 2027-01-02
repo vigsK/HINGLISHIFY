@@ -20,7 +20,9 @@
   },
   "mujhe 1 trillion parameter model banana hai, ho jayega?": {
    "run_g": "मुझे 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?",
-   "run_g_alone": "मुझे 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?"
+   "run_g_alone": "मुझे 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?",
+   "lora": "मुझे 1 ट्रिलियन पैरामीटर मॉडल बनाना है, हो जाएगा?",
+   "lora_alone": "मुझे 1 ट्रिलियन पैरामीटर मॉडल बनना है, हो जाएगा?"
   },
   "saari company software factories banaegi toh kaam kon karega 🥲": {}
  },

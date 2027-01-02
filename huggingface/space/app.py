@@ -88,6 +88,16 @@ def swap(text, answer, direction):
     return gr.update(value=answer, placeholder=HINTS[OTHER[direction]]), "", *parts(OTHER[direction], answer)
 
 
+def empty():
+    """An empty answer box."""
+    return gr.update(value="", placeholder="Answer")
+
+
+def failed():
+    """No answer, so an older one must not stay on screen next to a new question or another model."""
+    return gr.update(value="", placeholder="No answer. If the free GPU limit is used up, sign in to Hugging Face or try again tomorrow. The first four examples always work.")
+
+
 def convert_back(text, choice, use_helpers):
     """After a swap. An empty box only changes the direction."""
     return respond(text, choice, use_helpers) if (text or "").strip() else ""
@@ -219,21 +229,23 @@ with gr.Blocks(title="HINGLISHIFY") as demo:
 
     inputs, bar = [text, choice, use_helpers], [direction, left, right, count]
     quiet = dict(api_visibility="private", show_progress="hidden")
-    gr.on([button.click, text.submit], respond, inputs, output, api_name="respond")
+    answers = [gr.on([button.click, text.submit], respond, inputs, output, api_name="respond")]
     text.change(follow, [text, direction], bar, trigger_mode="always_last", **quiet)       # typed, pasted, or from an example
-    text.input(lambda: "", None, output, trigger_mode="always_last", **quiet)              # new text makes the old answer wrong
-    clear.click(lambda direction: ("", "", *parts(direction)), direction, [text, output, *bar], **quiet)
+    text.input(empty, None, output, trigger_mode="always_last", **quiet)              # new text makes the old answer wrong
+    clear.click(lambda direction: ("", empty(), *parts(direction)), direction, [text, output, *bar], **quiet)
     for setting in (choice, use_helpers):
-        setting.input(switch, [*inputs, output], output, api_visibility="private")
+        answers.append(setting.input(switch, [*inputs, output], output, api_visibility="private"))
     with gr.Column(elem_id="examples"):         # choosing one fills in the text, then shows its answer
         examples = gr.Examples(list(EXAMPLES["fun"]), text, label="Try one", examples_per_page=20, cache_examples=False)
-    examples.load_input_event.success(respond, inputs, output, api_visibility="private")
-    arrows.click(swap, [text, output, direction], [text, output, *bar], **quiet).success(
-        convert_back, inputs, output, api_visibility="private")
+    answers.append(examples.load_input_event.success(respond, inputs, output, api_visibility="private"))
+    answers.append(arrows.click(swap, [text, output, direction], [text, output, *bar], **quiet).success(
+        convert_back, inputs, output, api_visibility="private"))
+    for event in answers:
+        event.failure(failed, None, output, **quiet)
 
     gr.HTML(BENCHMARK, elem_classes="words")
     gr.Markdown("Sign in to Hugging Face if you reach the free daily limit. "
-                "[All scores](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora) · [Code](https://github.com/vigsK/hinglishify)", elem_classes="note")
+                "Scores: [LoRA](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-lora), [Extended](https://huggingface.co/vigsK/hinglishify-gemma-3-1b-extended) · [Code](https://github.com/vigsK/hinglishify)", elem_classes="note")
 
 if __name__ == "__main__":
     demo.launch(theme=THEME, css=CSS, js=DARK)
